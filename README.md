@@ -31,7 +31,7 @@
 
 ## 📌 Overview
 
-**Bangladesh Crop Outlook** is an end-to-end agricultural decision-support system designed for agronomists, planners, and policymakers in Bangladesh. It delivers pre-season crop yield forecasts and estimated production figures for **6 crops** across **all 64 districts** using a verified, frozen research model release (**EXP_36**).
+**Bangladesh Crop Outlook** is an end-to-end agricultural decision-support system designed for agronomists, planners, and policymakers in Bangladesh. It delivers pre-season crop yield forecasts and estimated production figures for **6 crops** across **all 64 districts** using a verified, frozen research model release (TabPFN-3.5 (20261108T153007Z)).
 
 The platform combines:
 - 🧠 **Random Forest** yield regression trained on 20+ years of BBS agricultural records
@@ -79,7 +79,7 @@ The platform combines:
 | Data Processing | Pandas |
 | Schema Validation | Pydantic v2 |
 | Server | Uvicorn |
-| Forecasting Data | Pre-computed EXP_36 release (CSV/JSON) |
+| Forecasting Data | Pre-computed TabPFN-3.5 release (CSV/JSON) |
 
 ### Monorepo
 
@@ -92,12 +92,12 @@ The platform combines:
 
 ## 🤖 AI & Forecasting System
 
-### Model Release: `EXP_36`
+### Model Release: `TabPFN-3.5` (`20261108T153007Z_2fbf14`)
 
-This application is a **read-only operational UI** over the verified **EXP_36** research model release. All forecasts are pre-computed snapshots — no training or model mutation occurs at runtime.
+This application is a **read-only operational UI** over the verified TabPFN-3.5 (20261108T153007Z) research model release. All forecasts are pre-computed snapshots — no training or model mutation occurs at runtime.
 
 ```
-EXP_36 Release Summary
+TabPFN-3.5 Release Summary (`20261108T153007Z_2fbf14`)
 ├── 384 district-crop yield & production forecast records (64 districts × 6 crops)
 ├── 320 converged SARIMA operational environmental models
 │    └── 5 variables × 64 districts (rainfall, temperature, NDVI, EVI, soil moisture)
@@ -238,11 +238,11 @@ Bangladesh_CropOutlook/
 │           └── utils.test.ts
 ├── services/
 │   └── api/                              # Python FastAPI backend
-│       ├── main.py                       # Full REST API (EXP_36 data server)
+│       ├── main.py                       # Full REST API (TabPFN-3.5 data server)
 │       ├── requirements.txt              # fastapi · uvicorn · pandas · pydantic
 │       └── test_api.py                   # API integration tests
 ├── private/
-│   └── exp_36_release/                   # EXP_36 verified model release (private)
+│   └── exp_36_release/                   # TabPFN-3.5 verified model release (20261108T153007Z_2fbf14) (private)
 │       └── EXP36_20261016T035235Z_.../
 │           ├── deployment_contract.json
 │           ├── forecasts/national_384_predictions.csv
@@ -262,7 +262,7 @@ Bangladesh_CropOutlook/
 - **Node.js** ≥ 18 (tested on Node 26)
 - **npm** ≥ 10
 - **Python** ≥ 3.11 (for backend API)
-- EXP_36 release directory (see note below)
+- TabPFN-3.5 release directory (see note below)
 
 ---
 
@@ -305,7 +305,7 @@ cd services/api
 # Install Python dependencies
 pip install -r requirements.txt
 
-# Set EXP_36 release path (adjust to your local path)
+# Set TabPFN-3.5 release path (adjust to your local path)
 export EXP36_RELEASE_DIR=/path/to/private/exp_36_release/EXP36_20261016T035235Z_...
 
 # Start the server
@@ -314,7 +314,7 @@ uvicorn main:app --host 0.0.0.0 --port 8001 --reload
 
 API docs available at **http://localhost:8001/docs** (Swagger UI).
 
-> **Note:** The EXP_36 release data directory (`private/`) contains the pre-computed forecast CSVs and model audit files. It is not included in this public repository.
+> **Note:** The TabPFN-3.5 release data directory (`private/`) contains the pre-computed forecast CSVs and model audit files. It is not included in this public repository.
 
 ---
 
@@ -374,7 +374,7 @@ The FastAPI backend exposes the following REST endpoints:
 - Forecasts are based on **pre-season environmental projections** — actual harvests will vary with in-season weather, irrigation, pest events, and local practices.
 - Calibrated prediction intervals are **not yet operationally verified** (requires backtesting with forecasted rather than observed weather inputs).
 - Zero recorded crop area for a district × crop combination is displayed as-is — it reflects BBS data, not a missing-data error.
-- The EXP_36 release covers target years **2026–2027** only. Season windows outside this range return an advisory to check for a newer forecast.
+- The TabPFN-3.5 release covers target years **2026–2027** only. Season windows outside this range return an advisory to check for a newer forecast.
 - District production estimates use the **latest recorded BBS crop area** for each district — user-entered land area overrides this for plot-level estimates.
 
 ---
@@ -410,7 +410,7 @@ The Smart Crop Planner supports all major Bangladeshi and international land uni
 | Phase | Status | Description |
 |---|---|---|
 | **Phase 1** | ✅ Complete | Frontend scaffold, season logic, GIS map, dashboard components |
-| **Phase 2** | ✅ Complete | FastAPI backend, EXP_36 integration, district GeoJSON choropleth |
+| **Phase 2** | ✅ Complete | FastAPI backend, TabPFN-3.5 integration, district GeoJSON choropleth |
 | **EXP_38** | ✅ Complete | Date-aware forecast advisory, Smart Crop Planner, BDT earnings calculator, historical trends, district explorer, CSV export |
 | **Phase 3** | 🔄 Ongoing | Seasonal outlook charts, methodology page, mobile responsiveness refinements |
 
@@ -419,7 +419,7 @@ The Smart Crop Planner supports all major Bangladeshi and international land uni
 ## 🛡️ Important Notes
 
 > [!IMPORTANT]
-> This application serves outputs from the **EXP_36 verified model release only**. Do not train, modify, replace, or recreate the forecasting models from within this application.
+> This application serves outputs from the **TabPFN-3.5 verified model release only** (`20261108T153007Z_2fbf14`). Do not train, modify, replace, or recreate the forecasting models from within this application.
 
 > [!NOTE]
 > All crop yield forecasts are district-level statistical estimates for planning purposes. They are not plot-level guarantees and do not constitute agronomy advice. Sample market prices are for educational planning only — always verify with your local market.
@@ -453,6 +453,6 @@ This project is licensed under the **[MIT License](LICENSE)**.
 
 Made with ❤️ by **[Washim Akram](https://github.com/WashimAkram1134)** for Bangladeshi agriculture
 
-**Bangladesh Crop Outlook** · EXP_36 Research Release · 2026
+**Bangladesh Crop Outlook** · TabPFN-3.5 Research Release (20261108T153007Z_2fbf14) · 2026
 
 </div>
