@@ -77,6 +77,8 @@ export interface ForecastRecordResponse {
   prediction_error_tooltip?: string;
   calibrated_interval_available?: boolean;
   explanation?: ForecastExplanation | null;
+  last_recorded_yield_t_ha?: number | null;
+  last_recorded_year?: string | null;
 }
 
 export interface EnvironmentalPoint {
@@ -142,6 +144,47 @@ export interface EnvironmentalSummaryResponse {
   district: string;
   variables: Record<string, VariableSummary>;
   variable_freshness?: Record<string, VariableFreshnessInfo>;
+}
+
+export interface SeasonalOutlookMonth {
+  month: string;
+  month_name: string;
+  short_month: string;
+  value: number | null;
+  formatted_value: string;
+  data_type: 'forecast' | 'observed' | 'unavailable';
+  data_type_label: string;
+  source: string;
+  is_current_month: boolean;
+  is_remaining: boolean;
+}
+
+export interface SeasonalOutlookVariable {
+  variable: string;
+  label: string;
+  unit: string;
+  description: string;
+  months: SeasonalOutlookMonth[];
+}
+
+export interface SeasonalOutlookAdvanceNotice {
+  message: string;
+  recheck_range: string;
+  recheck_message: string;
+  tooltip: string;
+}
+
+export interface SeasonalOutlookResponse {
+  district: string;
+  season: string;
+  season_name: string;
+  calendar_dates: string;
+  is_current_season: boolean;
+  is_long_horizon: boolean;
+  advance_notice?: SeasonalOutlookAdvanceNotice | null;
+  recheck_guidance: string;
+  footnote: string;
+  variables: Record<string, SeasonalOutlookVariable>;
 }
 
 export interface MetadataResponse {
@@ -457,6 +500,13 @@ export const api = {
       q += `&cultivation_cost_bdt_ha=${encodeURIComponent(cultivationCostBdtHa.toString())}`;
     }
     return fetchJson<PlannerResponse>(q);
+  },
+  getSeasonalOutlook: (district: string, season: string, variable?: string) => {
+    let q = `/api/environmental/seasonal-outlook?district=${encodeURIComponent(district)}&season=${encodeURIComponent(season)}`;
+    if (variable) {
+      q += `&variable=${encodeURIComponent(variable)}`;
+    }
+    return fetchJson<SeasonalOutlookResponse>(q);
   },
 };
 

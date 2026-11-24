@@ -481,7 +481,7 @@ export function HistoricalTrendsPanel({
                   onChange={(e) => setShowForecastPoint(e.target.checked)}
                   className="rounded text-[#155338] focus:ring-[#155338]"
                 />
-                <span className="font-medium">EXP_36 Forecast</span>
+                <span className="font-medium">Forecast Point</span>
               </label>
 
               {/* Compare with All Bangladesh Toggle */}
@@ -667,7 +667,7 @@ export function HistoricalTrendsPanel({
                                     {dataItem.is_forecast ? (
                                       <div className="space-y-0.5">
                                         <p className="text-[#7c3aed] font-semibold">
-                                          {shortLabel} EXP_36 ML Forecast:{' '}
+                                          {shortLabel} Estimated Yield:{' '}
                                           <span className="text-sm font-bold">{dataItem.forecast_yield?.toFixed(3)} t/ha</span>
                                         </p>
                                         {compareWithNational && !isNational && dataItem.national_forecast_yield && (
@@ -894,7 +894,7 @@ export function HistoricalTrendsPanel({
                                   )}
                                   {d.forecast_yield && (
                                     <p className="text-[#7c3aed] font-medium">
-                                      {shortLabel} EXP_36 Forecast: <b>{d.forecast_yield} t/ha</b>
+                                      {shortLabel} Estimated Yield: <b>{d.forecast_yield} t/ha</b>
                                     </p>
                                   )}
                                   {d.env_value !== null && (
@@ -987,7 +987,7 @@ export function HistoricalTrendsPanel({
                                   </p>
                                   {d.is_forecast ? (
                                     <p className="text-[#7c3aed] font-bold">
-                                      {shortLabel} EXP_36 Forecast: {d.forecast_yield?.toFixed(3)} t/ha
+                                      {shortLabel} Estimated Yield: {d.forecast_yield?.toFixed(3)} t/ha
                                     </p>
                                   ) : (
                                     <>
@@ -1054,7 +1054,7 @@ export function HistoricalTrendsPanel({
                   <p className="mt-0.5">
                     Historical yields are verified from Bangladesh Bureau of Statistics (BBS) district crop surveys (2006–2026).
                     Seasonal weather and satellite vegetation aggregates are computed across standardized modeling windows
-                    (Kharif-I: Mar–Jul; Kharif-II: Jul–Oct; Rabi: Oct–Mar) matching the EXP_36 Random Forest feature definitions.
+                    (Kharif-I: Mar–Jul; Kharif-II: Jul–Oct; Rabi: Oct–Mar) matching the Random Forest crop prediction model feature definitions.
                     Observed trends demonstrate historical environmental relationships; statistical correlation does not imply direct causation.
                   </p>
                 </div>

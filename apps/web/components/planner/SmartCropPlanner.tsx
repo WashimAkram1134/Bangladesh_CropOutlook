@@ -21,6 +21,7 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   Wheat,
+  Clock,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -34,6 +35,7 @@ import {
   Legend,
 } from 'recharts';
 import { api, DistrictItem, PlannerResponse, PlannerCropItem } from '@/lib/api';
+import { getForecastAdvisory, FORECAST_RECHECK_TOOLTIP } from '@/lib/forecastAdvisory';
 import {
   LAND_UNITS,
   LAND_UNITS_MAP,
@@ -127,6 +129,7 @@ export function SmartCropPlanner() {
   const [customPrices, setCustomPrices] = useState<Record<string, number>>({});
   const [isEditingPrices, setIsEditingPrices] = useState<boolean>(false);
   const [showMethodologyModal, setShowMethodologyModal] = useState<boolean>(false);
+  const [showPaddyCalcDetails, setShowPaddyCalcDetails] = useState<boolean>(false);
 
   // API Data
   const [plannerData, setPlannerData] = useState<PlannerResponse | null>(null);
@@ -283,6 +286,18 @@ export function SmartCropPlanner() {
     return evaluatedCrops.filter((c) => c.season === selectedSeason);
   }, [evaluatedCrops, selectedSeason]);
 
+  // Date-Aware Seasonal Advisory for selected season filter (EXP_38)
+  const plannerAdvisory = useMemo(() => {
+    if (selectedSeason === 'All') return null;
+    const targetYear = selectedSeason === 'Rabi' ? 2026 : 2027;
+    const order = selectedSeason === 'Rabi' ? 1 : selectedSeason === 'Kharif-I' ? 2 : 3;
+    return getForecastAdvisory({
+      seasonName: selectedSeason,
+      targetYearStart: targetYear,
+      planningOrder: order,
+    });
+  }, [selectedSeason]);
+
   // Top recommended crop
   const topCrop = evaluatedCrops[0] || null;
 
@@ -354,20 +369,20 @@ export function SmartCropPlanner() {
       'Season',
       'District',
       'Cultivated_Area_Ha',
-      'EXP36_Predicted_Yield_t_ha',
+      'Estimated_Yield_t_ha',
       'Is_Rice_Crop',
-      'BBS_Paddy_Equiv_Yield_t_ha',
-      'Field_Production_Tonnes',
-      'Field_Production_Kg',
-      'Demo_Price_BDT_kg',
-      'Estimated_Sales_Value_BDT',
-      'Estimated_Sales_per_Ha_BDT',
+      'Estimated_Paddy_Yield_t_ha',
+      'Estimated_Production_Tonnes',
+      'Estimated_Production_Kg',
+      'Sample_Price_BDT_kg',
+      'Possible_Sales_Value_BDT',
+      'Possible_Sales_per_Ha_BDT',
       `Cultivation_Cost_BDT_per_${selectedUnitDef.shortLabel}`,
       'Cultivation_Cost_BDT_ha',
       'Total_Cost_BDT',
-      'Illustrative_Net_Return_BDT',
+      'Estimated_Earnings_After_Costs_BDT',
       'Price_Source_and_Date',
-      'Disclaimer',
+      'Planning_Notice',
     ];
 
     const rows = evaluatedCrops.map((c) => [
@@ -389,7 +404,7 @@ export function SmartCropPlanner() {
       c.total_cost_bdt !== null ? c.total_cost_bdt : 'Not Entered',
       c.net_return_bdt !== null ? c.net_return_bdt : 'Not Entered',
       `"${c.price_source} (${c.price_ref_date})"`,
-      '"Demo Prices — Not Actual Selling Prices. Educational planning only."',
+      '"Sample crop prices for educational planning. Not guaranteed live market rates."',
     ]);
 
     const csvContent =
@@ -439,10 +454,10 @@ export function SmartCropPlanner() {
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 flex items-center gap-1.5 backdrop-blur-sm">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-                EXP_38 Decision Support System
+                Plan Your Next Harvest
               </span>
               <span className="px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-emerald-100 border border-white/15 backdrop-blur-sm">
-                BBS Rice-to-Paddy Conversion Active (3/2)
+                Harvest & Earnings Estimates
               </span>
             </div>
 
@@ -450,9 +465,7 @@ export function SmartCropPlanner() {
               Smart Crop & Season Planner
             </h1>
             <p className="text-sm md:text-base text-emerald-100/90 mt-2 leading-relaxed">
-              Compare all 6 verified EXP_36 forecast crops for any district in Bangladesh. Evaluate predicted
-              yields, official BBS paddy-equivalent harvests, demonstration market pricing, and gross sales for
-              your cultivated land.
+              Explore suitable crop options for your area. Compare expected harvests, growing conditions, and possible earnings to help plan your next farming season.
             </p>
           </div>
 
@@ -460,10 +473,10 @@ export function SmartCropPlanner() {
             <button
               onClick={() => setShowMethodologyModal(true)}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-all flex items-center gap-2 backdrop-blur-sm shadow-sm"
-              title="View BBS Conversion & Pricing Details"
+              title="View Planning Information & Sources"
             >
               <Info className="w-4 h-4 text-emerald-200" />
-              BBS & Price Methodology
+              How We Calculate & Sources
             </button>
             <button
               onClick={exportPlannerCsv}
@@ -476,26 +489,51 @@ export function SmartCropPlanner() {
           </div>
         </div>
 
-        {/* ─── Prominent Disclaimers Banner ─────────────────────────────────── */}
+        {/* ─── Simplified Information Cards ─────────────────────────────────── */}
         <div className="mt-6 pt-5 border-t border-emerald-400/20 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-100">
+          {/* CARD 1 — Example Market Prices */}
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-100">
             <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-            <div>
-              <strong className="text-amber-200 block mb-0.5">Demo Prices — Not Actual Selling Prices</strong>
-              <span>
-                All selling prices shown are historical demonstration references from Department of Agricultural Marketing (DAM) records. You can customize them below for your scenario.
-              </span>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <strong className="text-amber-200 text-xs font-bold">Example Market Prices</strong>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-400/30">
+                  Sample prices — not live market rates
+                </span>
+              </div>
+              <p className="text-amber-100/90 leading-relaxed text-[11px]">
+                We use sample crop prices to help you explore possible earnings. These may differ from the prices offered in your local market. You can change the prices below.
+              </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-900/40 border border-emerald-400/30 text-emerald-100">
+          {/* CARD 2 — How We Estimate Your Paddy Harvest */}
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-900/40 border border-emerald-400/30 text-emerald-100">
             <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-            <div>
-              <strong className="text-emerald-200 block mb-0.5">BBS 2/3 Rice-to-Paddy Conversion Standard</strong>
-              <span>
-                EXP_36 rice forecasts represent husked-rice. Paddy quantities are calculated using official BBS statistical conversion:{' '}
-                <code className="text-emerald-200 bg-emerald-950/60 px-1 py-0.5 rounded font-mono">Paddy = Rice × 3/2</code>.
-              </span>
+            <div className="space-y-1 w-full">
+              <strong className="text-emerald-200 text-xs font-bold block">How We Estimate Your Paddy Harvest</strong>
+              <p className="text-emerald-100/90 leading-relaxed text-[11px]">
+                For rice crops, we estimate the amount of paddy you may harvest using the rice-yield forecast. This helps you explore possible selling values using paddy prices.
+              </p>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowPaddyCalcDetails(!showPaddyCalcDetails)}
+                  className="text-[11px] text-emerald-300 hover:text-white font-medium underline flex items-center gap-1 mt-1 transition-colors"
+                >
+                  {showPaddyCalcDetails ? 'Hide calculation details' : 'How is this calculated?'}
+                </button>
+                {showPaddyCalcDetails && (
+                  <div className="mt-2 p-2.5 rounded-lg bg-emerald-950/70 border border-emerald-400/30 text-[11px] text-emerald-100 space-y-1">
+                    <p>
+                      Our original rice forecasts use a rice-equivalent measurement. When the source definition supports it, we convert this to an estimated paddy amount using the documented BBS measurement method.
+                    </p>
+                    <p className="text-[10px] text-emerald-300/90">
+                      Standard formula: <code className="font-mono bg-emerald-900/80 px-1 py-0.5 rounded">Paddy = Rice × 3/2 (1.5x)</code>. Source: BBS Yearbook of Agricultural Statistics 2016, Chapter 1. Note: This uses a demonstration conversion assumption.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -564,7 +602,7 @@ export function SmartCropPlanner() {
             </div>
             <p className="text-xs text-[var(--color-text-muted)] mt-1.5 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-emerald-600" />
-              64 districts with verified EXP_36 predictions
+              Available for all 64 districts
             </p>
           </div>
 
@@ -706,17 +744,17 @@ export function SmartCropPlanner() {
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
                   <Edit3 className="w-3.5 h-3.5 text-amber-700" />
-                  Customize Selling Prices for Simulation (বাজার মূল্য পরিবর্তন)
+                  Try Different Selling Prices (বাজার মূল্য পরিবর্তন)
                 </h3>
                 <p className="text-xs text-amber-700">
-                  Adjust selling prices to simulate local market conditions. Changes re-calculate and re-rank crops instantaneously.
+                  Change prices to match what crops currently sell for in your local market. All earnings will update right away.
                 </p>
               </div>
               <button
                 onClick={resetPrices}
                 className="text-xs text-amber-800 underline hover:text-amber-950 font-medium"
               >
-                Reset to default DAM prices
+                Reset to default sample prices
               </button>
             </div>
 
@@ -769,21 +807,21 @@ export function SmartCropPlanner() {
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                #1 Recommended Crop
+                Crop Worth Considering
               </span>
               <h3 className="text-xl font-extrabold text-[var(--color-neutral-900)] mt-1 flex items-center gap-1.5">
                 <span>{topCrop?.crop || '—'}</span>
                 <span className="text-lg">{topCrop ? CROP_ICONS[topCrop.crop] : ''}</span>
               </h3>
             </div>
-            <span className="text-xs px-2 py-0.5 rounded-full font-bold bg-emerald-600 text-white shadow-2xs">
-              Rank 1
+            <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-600 text-white shadow-2xs">
+              Top Option
             </span>
           </div>
 
           <div className="mt-3 pt-3 border-t border-emerald-200/50 flex items-baseline justify-between">
             <span className="text-xs text-[var(--color-text-muted)]">
-              {cultivationCostPerHa !== null ? 'Est. Net Return' : 'Est. Gross Sales'}:
+              {cultivationCostPerHa !== null ? 'Est. Earnings After Costs' : 'Possible Sales Value'}:
             </span>
             <span className="text-base font-extrabold text-emerald-700">
               {topCrop
@@ -791,17 +829,20 @@ export function SmartCropPlanner() {
                 : '—'}
             </span>
           </div>
-          <p className="text-[11px] text-emerald-800/80 mt-1">
-            {topCrop?.display_season || ''} • {topCrop ? (topCrop.paddy_equiv_yield_t_ha || topCrop.predicted_yield_t_ha).toFixed(2) : 0} t/ha
+          <p className="text-[11px] text-emerald-800/90 mt-1.5 leading-snug">
+            Based on your land area and selected sample prices, <strong>{topCrop?.crop}</strong> has the highest estimated sales value among the available crops.
+          </p>
+          <p className="text-[10px] text-[var(--color-text-muted)] mt-1.5 leading-snug">
+            Your actual harvest and earnings may differ. Consider your farming experience, expenses, local conditions, and market prices before deciding.
           </p>
         </div>
 
-        {/* Card 2: Highest Physical Harvest Volume */}
+        {/* Card 2: Highest Output Rate */}
         <div className="card p-4.5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-                Highest Physical Yield
+                Highest Output Rate
               </span>
               <h3 className="text-xl font-extrabold text-[var(--color-neutral-900)] mt-1 flex items-center gap-1.5">
                 <span>{highestYieldCrop?.crop || '—'}</span>
@@ -813,7 +854,7 @@ export function SmartCropPlanner() {
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-[var(--color-border)] flex items-baseline justify-between">
-            <span className="text-xs text-[var(--color-text-muted)]">Harvest volume:</span>
+            <span className="text-xs text-[var(--color-text-muted)]">Harvest for your land:</span>
             <span className="text-base font-extrabold text-[var(--color-neutral-900)]">
               {highestYieldCrop?.field_production_tonnes.toFixed(2) || '0'} <span className="text-xs font-normal">tonnes</span>
             </span>
@@ -823,12 +864,12 @@ export function SmartCropPlanner() {
           </p>
         </div>
 
-        {/* Card 3: Gross Sales Range */}
+        {/* Card 3: Possible Sales Value Range */}
         <div className="card p-4.5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-                Gross Sales Potential
+                Possible Sales Value Range
               </span>
               <h3 className="text-xl font-extrabold text-[var(--color-neutral-900)] mt-1">
                 {formatLakh(salesRange.max)}
@@ -910,7 +951,7 @@ export function SmartCropPlanner() {
                 : 'text-[var(--color-neutral-700)] hover:text-emerald-700'
             }`}
           >
-            Decision Cards
+            Crop Cards
           </button>
           <button
             onClick={() => setViewMode('table')}
@@ -920,7 +961,7 @@ export function SmartCropPlanner() {
                 : 'text-[var(--color-neutral-700)] hover:text-emerald-700'
             }`}
           >
-            Detailed Table
+            Comparison Table
           </button>
           <button
             onClick={() => setViewMode('charts')}
@@ -930,58 +971,73 @@ export function SmartCropPlanner() {
                 : 'text-[var(--color-neutral-700)] hover:text-emerald-700'
             }`}
           >
-            Comparative Charts
+            Visual Charts
           </button>
         </div>
       </div>
+
+      {/* Date-Aware Seasonal Advisory Banner (EXP_38) */}
+      {plannerAdvisory && (
+        <div
+          className="fade-up -mt-1 px-4 py-2.5 rounded-xl bg-[#f0faf4] border border-[#c6e8d0] text-xs text-[#155338] flex flex-wrap items-center justify-between gap-2.5 cursor-help"
+          title={plannerAdvisory.recheckTooltip}
+        >
+          <div className="flex items-center gap-2">
+            <Calendar size={14} className="text-[#15803d] shrink-0" />
+            <span className="font-semibold">{selectedSeason} Planning Window:</span>
+            <span className="text-[#1b4332]">{plannerAdvisory.message}</span>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#c6e8d0] text-[#15803d] flex items-center gap-1 shrink-0">
+            <Clock size={11} />
+            <span>{plannerAdvisory.badgeLabel}</span>
+          </span>
+        </div>
+      )}
 
       {/* ─── Loading / Error State ─────────────────────────────────────────── */}
       {loading && (
         <div className="card p-12 text-center flex flex-col items-center justify-center gap-3">
           <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-semibold text-[var(--color-neutral-800)]">
-            Loading verified EXP_36 forecasts and economic model for {district}...
+            Loading crop harvest estimates and planning options for {district}...
           </p>
         </div>
       )}
 
       {error && !loading && (
-        <div className="card p-6 border-red-200 bg-red-50 text-red-800 text-center flex flex-col items-center gap-2">
-          <AlertTriangle className="w-6 h-6 text-red-600" />
-          <p className="text-sm font-semibold">{error}</p>
+        <div className="card p-8 border-amber-300 bg-amber-50/50 text-center flex flex-col items-center gap-3">
+          <AlertTriangle className="w-8 h-8 text-amber-600" />
+          <p className="text-sm font-bold text-amber-900">{error}</p>
           <button
             onClick={() => fetchPlanner(district, areaHa, cultivationCostPerHa)}
-            className="text-xs px-3 py-1.5 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors mt-2"
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-xs"
           >
-            Try Again
+            Retry Loading
           </button>
         </div>
       )}
 
-      {/* ─── MAIN VIEW 1: Cards View ───────────────────────────────────────── */}
+      {/* ─── MAIN VIEW 1: Cards View ─────────────────────────────────────────── */}
       {!loading && !error && viewMode === 'cards' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCrops.map((c) => {
             const isTop = c.planner_rank === 1;
-            const seasonBadge = SEASON_BADGES[c.season] || SEASON_BADGES['Rabi'];
-            const cropColor = CROP_COLORS[c.crop] || '#059669';
+            const seasonBadge = SEASON_BADGES[c.display_season] || { bg: '#ecfdf5', text: '#065f46' };
 
             return (
               <div
                 key={c.crop}
-                className={`rounded-2xl border p-5 transition-all flex flex-col justify-between relative shadow-xs hover:shadow-md ${
-                  isTop ? 'ring-2 ring-emerald-500/50' : ''
+                className={`card p-5 relative transition-all duration-200 border flex flex-col justify-between ${
+                  isTop
+                    ? 'ring-2 ring-emerald-500 shadow-md bg-gradient-to-b from-emerald-50/40 to-transparent'
+                    : 'hover:shadow-md hover:border-emerald-300'
                 }`}
-                style={{
-                  background: 'var(--color-surface)',
-                  borderColor: isTop ? 'rgba(5, 150, 105, 0.4)' : 'var(--color-border)',
-                }}
               >
                 {/* Top Badge for #1 */}
                 {isTop && (
                   <div className="absolute -top-3 left-6 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white shadow-xs flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-emerald-200" />
-                    Top Recommendation
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
+                    Crop Worth Considering
                   </div>
                 )}
 
@@ -995,7 +1051,7 @@ export function SmartCropPlanner() {
                           {c.crop}
                         </h3>
                       </div>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span
                           className="text-[10px] font-bold px-2 py-0.5 rounded-md"
                           style={{ background: seasonBadge.bg, color: seasonBadge.text }}
@@ -1004,35 +1060,58 @@ export function SmartCropPlanner() {
                         </span>
                         {c.is_rice_crop && (
                           <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            BBS Paddy 1.5x
+                            Estimated Paddy Harvest
+                          </span>
+                        )}
+                        {c.season === 'Kharif-I' && (
+                          <span
+                            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-help flex items-center gap-1"
+                            title={FORECAST_RECHECK_TOOLTIP}
+                          >
+                            <Clock size={10} className="text-emerald-600" />
+                            <span>Check: March 1–8, 2027</span>
+                          </span>
+                        )}
+                        {c.season === 'Kharif-II' && (
+                          <span
+                            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-help flex items-center gap-1"
+                            title={FORECAST_RECHECK_TOOLTIP}
+                          >
+                            <Clock size={10} className="text-emerald-600" />
+                            <span>Check: July 1–8, 2027</span>
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
-                         style={{ background: isTop ? '#059669' : 'var(--color-surface-hover)', color: isTop ? '#fff' : 'var(--color-neutral-700)' }}>
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"
+                      style={{
+                        background: isTop ? '#059669' : 'var(--color-surface-hover)',
+                        color: isTop ? '#fff' : 'var(--color-neutral-700)',
+                      }}
+                    >
                       #{c.planner_rank}
                     </div>
                   </div>
 
                   {/* Yield & Harvest Metrics */}
                   <div className="p-3.5 rounded-xl bg-[var(--color-surface-hover)] border border-[var(--color-border)] space-y-2 mb-4">
-                    {/* EXP_36 Yield */}
+                    {/* Yield */}
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-[var(--color-text-muted)]">
-                        {c.is_rice_crop ? 'EXP_36 Rice Forecast:' : 'Predicted Yield:'}
+                        {c.is_rice_crop ? 'Estimated Rice Harvest:' : 'Estimated Harvest:'}
                       </span>
                       <span className="font-semibold text-[var(--color-neutral-900)]">
                         {c.predicted_yield_t_ha.toFixed(3)} t/ha
                       </span>
                     </div>
 
-                    {/* BBS Paddy Yield for Rice */}
+                    {/* Paddy Yield for Rice */}
                     {c.is_rice_crop && c.paddy_equiv_yield_t_ha && (
                       <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--color-border)]">
                         <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                          🌾 BBS Paddy-Equivalent:
+                          🌾 Estimated Paddy Harvest:
                         </span>
                         <span className="font-extrabold text-emerald-800 text-sm">
                           {c.paddy_equiv_yield_t_ha.toFixed(3)} t/ha
@@ -1043,7 +1122,7 @@ export function SmartCropPlanner() {
                     {/* Estimated Total Harvest */}
                     <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--color-border)]">
                       <span className="text-[var(--color-text-muted)]">
-                        Harvest ({areaHa.toFixed(2)} ha):
+                        Harvest ({landAreaInput} {selectedUnitDef.shortLabel}):
                       </span>
                       <span className="font-bold text-[var(--color-neutral-900)]">
                         {c.field_production_tonnes.toFixed(2)} tonnes{' '}
@@ -1063,7 +1142,7 @@ export function SmartCropPlanner() {
                     <span className="text-[var(--color-text-muted)] flex items-center gap-1">
                       Selling Price:
                       <span className="text-[10px] px-1 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                        Demo
+                        Sample Price
                       </span>
                     </span>
                     <span className="font-bold text-[var(--color-neutral-900)]">
@@ -1086,7 +1165,7 @@ export function SmartCropPlanner() {
                   >
                     <div className="flex items-baseline justify-between mb-1">
                       <span className="text-xs font-semibold text-[var(--color-text-muted)]">
-                        Estimated Sales Value:
+                        Possible Sales Value:
                       </span>
                       <span className="text-lg font-extrabold text-emerald-700">
                         {formatBDT(c.estimated_sales_bdt)}
@@ -1104,7 +1183,7 @@ export function SmartCropPlanner() {
                       <div className="mt-2.5 pt-2 border-t border-[var(--color-border)]">
                         <div className="flex items-baseline justify-between">
                           <span className="text-xs font-bold text-[var(--color-neutral-900)]">
-                            Illustrative Net Return:
+                            Estimated Earnings After Costs:
                           </span>
                           <span
                             className={`text-base font-extrabold ${
@@ -1126,12 +1205,12 @@ export function SmartCropPlanner() {
                   {/* Suitability & Agronomics */}
                   <div className="text-xs text-[var(--color-text-muted)] leading-relaxed space-y-1 mb-2">
                     <p className="line-clamp-2" title={c.suitability_note}>
-                      <strong className="text-[var(--color-neutral-800)] font-semibold">Suitability: </strong>
+                      <strong className="text-[var(--color-neutral-800)] font-semibold">Local Conditions: </strong>
                       {c.suitability_note}
                     </p>
                     {c.recent_avg_yield_t_ha && (
                       <p className="text-[11px]">
-                        Historical 3-yr avg: <strong>{c.recent_avg_yield_t_ha.toFixed(2)} t/ha</strong>
+                        Historical 3-yr average: <strong>{c.recent_avg_yield_t_ha.toFixed(2)} t/ha</strong>
                       </p>
                     )}
                   </div>
@@ -1139,10 +1218,10 @@ export function SmartCropPlanner() {
 
                 {/* Card Footer Badges */}
                 <div className="mt-3 pt-3 border-t border-[var(--color-border)] flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
-                  <span>Model MAE: ±{c.crop_mae_t_ha?.toFixed(2) || '0.21'} t/ha</span>
+                  <span>Typical difference: ±{c.crop_mae_t_ha?.toFixed(2) || '0.21'} t/ha</span>
                   {c.zero_area && (
                     <span className="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                      Zero Area District
+                      No recent local planting
                     </span>
                   )}
                 </div>
@@ -1161,20 +1240,20 @@ export function SmartCropPlanner() {
                 <tr>
                   <th className="py-3 px-4">Rank</th>
                   <th className="py-3 px-4">Crop & Season</th>
-                  <th className="py-3 px-4">EXP_36 Yield</th>
-                  <th className="py-3 px-4">BBS Paddy Yield</th>
-                  <th className="py-3 px-4">Harvest Volume</th>
-                  <th className="py-3 px-4">Demo Price</th>
-                  <th className="py-3 px-4 text-right">Est. Gross Sales</th>
+                  <th className="py-3 px-4">Estimated Yield</th>
+                  <th className="py-3 px-4">Estimated Paddy</th>
+                  <th className="py-3 px-4">Estimated Total Harvest</th>
+                  <th className="py-3 px-4">Sample Price</th>
+                  <th className="py-3 px-4 text-right">Possible Sales Value</th>
                   {cultivationCostPerHa !== null && (
                     <th className="py-3 px-4 text-right">
-                      Illustrative Net Return
+                      Estimated Earnings After Costs
                       <div className="text-[10px] text-[var(--color-text-muted)] font-normal normal-case">
                         (Cost: ৳ {cultivationCostPerUnit?.toLocaleString()}/{selectedUnitDef.shortLabel})
                       </div>
                     </th>
                   )}
-                  <th className="py-3 px-4">Suitability Note</th>
+                  <th className="py-3 px-4">Local Growing Conditions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)]">
@@ -1247,15 +1326,15 @@ export function SmartCropPlanner() {
       {/* ─── MAIN VIEW 3: Comparative Charts ───────────────────────────────── */}
       {!loading && !error && viewMode === 'charts' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Chart 1: Sales / Economics Comparison */}
+          {/* Chart 1: Possible Sales Value Comparison */}
           <div className="card p-5">
             <div className="mb-4">
               <h3 className="text-sm font-bold text-[var(--color-neutral-900)] flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-emerald-600" />
-                Estimated Sales Value by Crop (৳ BDT)
+                Possible Sales Value by Crop (৳ BDT)
               </h3>
               <p className="text-xs text-[var(--color-text-muted)]">
-                Gross sales for {areaHa.toFixed(2)} hectares in {district} using demo reference prices
+                Estimated sales for {areaHa.toFixed(2)} hectares in {district} using sample reference prices
               </p>
             </div>
 
@@ -1276,7 +1355,7 @@ export function SmartCropPlanner() {
                   <RechartsTooltip
                     formatter={(val: any, name: any) => [
                       formatBDT(Number(val)),
-                      name === 'sales' ? 'Gross Sales' : 'Net Return',
+                      name === 'sales' ? 'Possible Sales Value' : 'Estimated Earnings After Costs',
                     ]}
                     labelFormatter={(label) => `Crop: ${label}`}
                     contentStyle={{
@@ -1286,7 +1365,7 @@ export function SmartCropPlanner() {
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="sales" name="Gross Sales" radius={[6, 6, 0, 0]}>
+                  <Bar dataKey="sales" name="Possible Sales Value" radius={[6, 6, 0, 0]}>
                     {salesChartData.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -1299,15 +1378,15 @@ export function SmartCropPlanner() {
             </div>
           </div>
 
-          {/* Chart 2: Predicted Yield Comparison */}
+          {/* Chart 2: Estimated Output Rate */}
           <div className="card p-5">
             <div className="mb-4">
               <h3 className="text-sm font-bold text-[var(--color-neutral-900)] flex items-center gap-2">
                 <Wheat className="w-4 h-4 text-amber-600" />
-                Yield Comparison: EXP_36 vs BBS Paddy-Equiv (t/ha)
+                Estimated Harvest Rate (t/ha)
               </h3>
               <p className="text-xs text-[var(--color-text-muted)]">
-                Physical crop output rate in tonnes per hectare (Paddy = Rice × 1.5)
+                Expected output rate in tonnes per hectare (Paddy estimate for rice crops)
               </p>
             </div>
 
@@ -1326,9 +1405,9 @@ export function SmartCropPlanner() {
                     tickFormatter={(v) => `${v.toFixed(1)} t/ha`}
                   />
                   <RechartsTooltip
-                    formatter={(val: any, name: any, item: any) => [
-                      `${Number(val).toFixed(3)} t/ha ${item.payload.isRice ? '(BBS Paddy)' : ''}`,
-                      'Yield Rate',
+                    formatter={(val: any, _name: any, item: any) => [
+                      `${Number(val).toFixed(3)} t/ha ${item.payload.isRice ? '(Estimated Paddy)' : ''}`,
+                      'Estimated Harvest Rate',
                     ]}
                     contentStyle={{
                       background: 'var(--color-surface)',
@@ -1337,7 +1416,7 @@ export function SmartCropPlanner() {
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="yieldTh" name="Yield (t/ha)" fill="#059669" radius={[6, 6, 0, 0]}>
+                  <Bar dataKey="yieldTh" name="Estimated Harvest Rate (t/ha)" fill="#059669" radius={[6, 6, 0, 0]}>
                     {salesChartData.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -1352,49 +1431,63 @@ export function SmartCropPlanner() {
         </div>
       )}
 
-      {/* ─── BBS Conversion & Lineage Details Accordion ─────────────────────── */}
+      {/* ─── How Does This Planner Work? ────────────────────────────────────── */}
       <div className="card p-6 border shadow-sm space-y-4">
-        <div className="flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-emerald-600" />
-          <h3 className="text-base font-bold text-[var(--color-neutral-900)]">
-            How This Decision Support System Calculates Forecasts & Economics
-          </h3>
+        <div>
+          <div className="flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-emerald-600" />
+            <h3 className="text-base font-bold text-[var(--color-neutral-900)]">
+              How Does This Planner Work?
+            </h3>
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1">
+            We combine crop harvest estimates, local growing conditions, and example market prices to help you compare your options.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          {/* Card 1: Random Forest Lineage */}
+          {/* Card 1: Estimate Your Harvest */}
           <div className="p-4 rounded-xl bg-[var(--color-surface-hover)] border border-[var(--color-border)] space-y-1.5">
             <h4 className="font-bold text-[var(--color-neutral-900)] flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              1. Verified EXP_36 Forecasts
+              1. Estimate Your Harvest
             </h4>
             <p className="text-[var(--color-text-muted)] leading-relaxed">
-              Every crop yield prediction is directly retrieved from the validated EXP_36 Random Forest ensemble models. No models are retrained, modified, or altered.
+              We use previous crop records, weather, soil information, and other local conditions to estimate how much your selected crop may produce.
             </p>
           </div>
 
-          {/* Card 2: BBS Rice-to-Paddy Conversion */}
+          {/* Card 2: Estimate Paddy for Selling */}
           <div className="p-4 rounded-xl bg-[var(--color-surface-hover)] border border-[var(--color-border)] space-y-1.5">
             <h4 className="font-bold text-[var(--color-neutral-900)] flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              2. BBS Rice-to-Paddy Conversion (3/2)
+              2. Estimate Paddy for Selling
             </h4>
             <p className="text-[var(--color-text-muted)] leading-relaxed">
-              EXP_36 rice data represents clean/husked rice output. Because farmers sell rough paddy, official BBS statistical conversion is applied:
-              <span className="block font-mono font-bold text-emerald-800 mt-1 bg-white p-1 rounded border border-emerald-200">
-                Paddy-equiv = Rice × 3/2 = 1.5x
+              For Aman, Aus, and Boro rice, we estimate the equivalent paddy harvest so you can compare it with paddy selling prices.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowMethodologyModal(true)}
+              className="text-emerald-700 hover:text-emerald-800 underline font-semibold text-[11px] block mt-1 transition-colors"
+            >
+              Learn more about paddy calculation →
+            </button>
+          </div>
+
+          {/* Card 3: Explore Possible Earnings */}
+          <div className="p-4 rounded-xl bg-[var(--color-surface-hover)] border border-[var(--color-border)] space-y-1.5">
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-[var(--color-neutral-900)] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                3. Explore Possible Earnings
+              </h4>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                For planning only
               </span>
-            </p>
-          </div>
-
-          {/* Card 3: DAM Demo Prices */}
-          <div className="p-4 rounded-xl bg-[var(--color-surface-hover)] border border-[var(--color-border)] space-y-1.5">
-            <h4 className="font-bold text-[var(--color-neutral-900)] flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              3. Demonstration Selling Prices
-            </h4>
+            </div>
             <p className="text-[var(--color-text-muted)] leading-relaxed">
-              Selling prices are historical wholesale reference benchmarks from Department of Agricultural Marketing (DAM) records. You can customize prices to test market scenarios.
+              We combine your estimated harvest with example crop prices to show possible sales values. You can adjust prices and farming expenses to explore different situations.
             </p>
           </div>
         </div>
@@ -1408,11 +1501,16 @@ export function SmartCropPlanner() {
             style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
           >
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-              <div className="flex items-center gap-2">
-                <Info className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-lg font-bold text-[var(--color-neutral-900)]">
-                  Data Lineage & BBS Statistical Methodology
-                </h3>
+              <div>
+                <div className="flex items-center gap-2">
+                  <Info className="w-5 h-5 text-emerald-600" />
+                  <h3 className="text-lg font-bold text-[var(--color-neutral-900)]">
+                    How We Calculate Harvests & Sources
+                  </h3>
+                </div>
+                <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                  Calculation methods, sample price references, and research data lineage
+                </p>
               </div>
               <button
                 onClick={() => setShowMethodologyModal(false)}
@@ -1423,34 +1521,41 @@ export function SmartCropPlanner() {
             </div>
 
             <div className="space-y-4 text-xs text-[var(--color-neutral-800)] leading-relaxed">
+              {/* 1. Paddy Estimation Details */}
               <div>
                 <h4 className="font-bold text-sm text-[var(--color-neutral-900)] mb-1">
-                  1. The Rice-to-Paddy Conversion Factor
+                  1. How Paddy Harvest is Estimated
                 </h4>
                 <p>
-                  In the BBS agricultural statistics framework (Chapter 1: <em>Sample Crop Cutting Method of Rice</em>),
-                  all official rice production figures are reported in terms of clean/husked rice:
+                  Our original rice forecasts use a rice-equivalent measurement. When the source definition supports it, we convert this to an estimated paddy amount using the documented BBS measurement method. This helps you explore possible selling values using paddy prices.
                 </p>
-                <div className="p-3 my-2 rounded-xl bg-emerald-50 border border-emerald-200 font-mono text-emerald-900">
-                  Clean Rice = Paddy × 2/3 (0.6667)
-                  <br />
-                  <strong>Therefore: Paddy = Clean Rice × 3/2 (1.5000)</strong>
+                <div className="p-3 my-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+                  <p className="font-mono font-bold text-xs">
+                    Estimated Paddy = Clean Rice × 3/2 (1.5x)
+                  </p>
+                  <p className="text-[11px] text-emerald-800">
+                    Source: Bangladesh Bureau of Statistics (BBS), Yearbook of Agricultural Statistics 2016, Chapter 1 (Sample Crop Cutting Method of Rice: Clean Rice = Paddy × 2/3).
+                  </p>
+                  <p className="text-[11px] text-emerald-700 italic">
+                    Note: This uses a demonstration conversion assumption based on BBS statistical standards. Actual milling output varies with paddy moisture and processing.
+                  </p>
                 </div>
-                <p>
-                  Official Citation: <em>Bangladesh Bureau of Statistics (BBS), Yearbook of Agricultural Statistics 2016, Chapter 1.</em>
-                </p>
               </div>
 
+              {/* 2. Sample Prices */}
               <div>
                 <h4 className="font-bold text-sm text-[var(--color-neutral-900)] mb-1">
-                  2. Demonstration Reference Prices & Sources
+                  2. Example Market Prices & References
                 </h4>
+                <p>
+                  We use sample crop prices to help you explore possible earnings. These benchmark wholesale figures may differ from the prices offered in your local market. You can change any price in the planner above.
+                </p>
                 <div className="border border-[var(--color-border)] rounded-xl overflow-hidden my-2">
                   <table className="w-full text-left">
                     <thead className="bg-[var(--color-surface-hover)] font-bold">
                       <tr>
                         <th className="p-2">Crop</th>
-                        <th className="p-2">Demo Price</th>
+                        <th className="p-2">Sample Price</th>
                         <th className="p-2">Reference Source & Date</th>
                       </tr>
                     </thead>
@@ -1458,58 +1563,89 @@ export function SmartCropPlanner() {
                       <tr>
                         <td className="p-2 font-semibold">Boro Rice</td>
                         <td className="p-2">৳ 36.00 / kg</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Reference (May 5, 2026)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Reference Benchmark (May 2026)</td>
                       </tr>
                       <tr>
                         <td className="p-2 font-semibold">Aman Rice</td>
                         <td className="p-2">৳ 34.00 / kg</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Reference (Nov 9, 2025)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Reference Benchmark (Nov 2025)</td>
                       </tr>
                       <tr>
                         <td className="p-2 font-semibold">Aus Rice</td>
                         <td className="p-2">৳ 32.00 / kg</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Approx (July 2026)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Paddy Approx Benchmark (July 2026)</td>
                       </tr>
                       <tr>
                         <td className="p-2 font-semibold">Wheat</td>
                         <td className="p-2">৳ 36.00 / kg</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Wheat Reference (April 2026)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Wheat Reference Benchmark (April 2026)</td>
                       </tr>
                       <tr>
                         <td className="p-2 font-semibold">Potato</td>
                         <td className="p-2">৳ 22.00 / kg</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Potato Reference (2025-2026)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Potato Reference Benchmark (2025–2026)</td>
                       </tr>
                       <tr>
                         <td className="p-2 font-semibold">Jute</td>
                         <td className="p-2">৳ 3,862.50 / md</td>
-                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Raw Jute (1 maund = 37.3242 kg, Oct 2026)</td>
+                        <td className="p-2 text-[var(--color-text-muted)]">DAM Wholesale Raw Jute Benchmark (1 maund = 37.3242 kg, Oct 2026)</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
               </div>
 
+              {/* 3. Sales Value vs. Earnings After Costs */}
               <div>
                 <h4 className="font-bold text-sm text-[var(--color-neutral-900)] mb-1">
-                  3. Gross Sales vs. Illustrative Net Return
+                  3. Possible Sales Value vs. Estimated Earnings After Costs
                 </h4>
                 <p>
-                  <strong>Estimated Sales Value</strong> is the gross financial output before deducting input expenses (seed, fertilizer, diesel, irrigation, labor).
-                  When a cultivation cost is supplied by the user, the system calculates <strong>Illustrative Net Return</strong>:
+                  <strong>Possible Sales Value</strong> represents estimated gross crop value at the chosen sample price, before deducting cultivation expenses (seeds, fertilizer, irrigation, diesel, and labor).
                 </p>
-                <div className="p-2 my-1.5 rounded-lg bg-neutral-100 font-mono">
-                  Illustrative Net Return = Estimated Sales Value − Total Cultivation Cost
+                <p className="mt-1">
+                  When you enter cultivation expenses, the tool calculates:
+                </p>
+                <div className="p-2 my-1.5 rounded-lg bg-neutral-100 font-mono text-neutral-800">
+                  Estimated Earnings After Costs = Possible Sales Value − Entered Cultivation Costs
                 </div>
+                <p className="text-[11px] text-[var(--color-text-muted)]">
+                  These estimates are for educational planning only and do not guarantee commercial profit. Always consider your personal farming experience, local market rates, and weather conditions.
+                </p>
               </div>
+
+              {/* 4. Expandable Technical Details for Researchers */}
+              <details className="p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-hover)] cursor-pointer">
+                <summary className="font-bold text-xs text-emerald-800 select-none">
+                  🔬 View Technical Details & Model Audit Information (For Researchers)
+                </summary>
+                <div className="mt-2.5 pt-2.5 border-t border-[var(--color-border)] space-y-2 text-[11px] text-[var(--color-neutral-800)]">
+                  <p>
+                    <strong>Forecasting System:</strong> Research-Based Crop Yield Prediction Model & Smart Agricultural Planning.
+                  </p>
+                  <p>
+                    <strong>Yield Model Architecture:</strong> District-stratified Random Forest regression models trained on historical BBS records (1971–2024), evaluating crop-specific MAE and RMSE through cross-validation.
+                  </p>
+                  <p>
+                    <strong>Weather & Climate Horizon:</strong> Seasonal weather features are derived from SARIMA-projected environmental series (temperature, precipitation, relative humidity). Recommended recheck period: 7–14 days before season begins (e.g., March 1–8 for Kharif-I, July 1–8 for Kharif-II, October 1–8 for Rabi).
+                  </p>
+                  <p>
+                    <strong>Detailed Documentation:</strong> Complete technical papers, prediction error distributions, model features, and source citations can be reviewed on the{' '}
+                    <a href="/methodology" className="text-emerald-700 underline font-semibold hover:text-emerald-800">
+                      Data & Methodology
+                    </a>{' '}
+                    page.
+                  </p>
+                </div>
+              </details>
             </div>
 
             <div className="flex justify-end pt-3 border-t border-[var(--color-border)]">
               <button
                 onClick={() => setShowMethodologyModal(false)}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs"
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs"
               >
-                Close Methodology
+                Close Window
               </button>
             </div>
           </div>

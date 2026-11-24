@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 const NAV_LINKS = [
   { href: '/', label: 'Dashboard', labelBn: 'ড্যাশবোর্ড' },
   { href: '/district-explorer', label: 'District Explorer', labelBn: 'জেলা অন্বেষক' },
-  { href: '/forecast-comparison', label: 'Crop & Season Planner', labelBn: 'ফসল পরিকল্পনাকারী' },
+  { href: '/forecast-comparison', label: 'Smart Crop & Season Planner', labelBn: 'স্মার্ট ফসল পরিকল্পনাকারী' },
   { href: '/methodology', label: 'Data & Methodology', labelBn: 'তথ্য ও পদ্ধতি' },
 ];
 
@@ -51,7 +51,7 @@ export function Navbar() {
               {locale === 'bn' ? 'বাংলাদেশ ফসল আউটলুক' : 'Bangladesh Crop Outlook'}
             </span>
             <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-              {t('Agricultural Forecasting System', 'কৃষি পূর্বাভাস সিস্টেম')}
+              {t('AI-Based Crop Forecasting System', 'এআই-ভিত্তিক ফসল পূর্বাভাস সিস্টেম')}
             </span>
           </div>
         </Link>

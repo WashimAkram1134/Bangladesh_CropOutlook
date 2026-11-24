@@ -29,7 +29,7 @@ interface ForecastMetricCardProps {
 }
 
 const SOURCE_BADGE: Record<string, { label: string; variant: 'green' | 'amber' | 'gray' }> = {
-  EXP_36: { label: 'EXP_36', variant: 'green' },
+  EXP_36: { label: 'Research Forecast', variant: 'green' },
   NOT_AVAILABLE: { label: 'Not loaded', variant: 'amber' },
   PENDING: { label: 'Pending', variant: 'gray' },
 };

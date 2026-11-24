@@ -143,11 +143,15 @@ export function SeasonSelector({
 
       {/* Forecast horizon guidance */}
       {selectedSeason.label !== seasons[0].label && (
-        <p className="mt-2 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+        <p
+          className="mt-2 text-xs cursor-help"
+          style={{ color: 'var(--color-text-muted)' }}
+          title="Check during this period for a more up-to-date forecast before the growing season begins. New information may help improve the estimate."
+        >
           <span className="font-medium" style={{ color: 'var(--color-accent-500)' }}>
             ⚠ Longer horizon:
           </span>{' '}
-          Forecasts improve as the season approaches. Recheck approximately two weeks before{' '}
+          Forecasts improve as the season approaches. Recommended time to check again: 7–14 days before{' '}
           {selectedSeason.name} begins.
         </p>
       )}

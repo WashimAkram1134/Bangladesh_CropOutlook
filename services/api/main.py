@@ -16,11 +16,17 @@ import logging
 import os
 import re
 import sys
+import asyncio
 from datetime import date, datetime, timedelta
 from math import ceil
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
+
+try:
+    from keep_alive import start_keep_alive
+except ImportError:
+    from .keep_alive import start_keep_alive
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
@@ -41,6 +47,9 @@ def resolve_release_dir() -> Path:
         Path(__file__).resolve().parent.parent.parent / "private" / "exp_36_release" / "EXP36_20261016T035235Z_5543b2fe",
         Path.cwd() / "private" / "exp36_release",
         Path.cwd() / "private" / "exp_36_release" / "EXP36_20261016T035235Z_5543b2fe",
+        Path(__file__).resolve().parent / "release",
+        Path.cwd() / "release",
+        Path("/app/release"),
     ]
 
     for cand in candidates:
@@ -168,6 +177,21 @@ def get_planning_seasons(day: Optional[date] = None) -> List[Dict[str, Any]]:
         })
     return output
 
+RECHECK_TOOLTIP = (
+    "Check during this period for a more up-to-date forecast before the growing "
+    "season begins. New information may help improve the estimate."
+)
+
+def format_recheck_range(start_dt: date, end_dt: date) -> str:
+    start_month = start_dt.strftime("%B")
+    end_month = end_dt.strftime("%B")
+    if start_month == end_month and start_dt.year == end_dt.year:
+        return f"{start_month} {start_dt.day}–{end_dt.day}, {start_dt.year}"
+    elif start_dt.year == end_dt.year:
+        return f"{start_month} {start_dt.day} – {end_month} {end_dt.day}, {start_dt.year}"
+    else:
+        return f"{start_month} {start_dt.day}, {start_dt.year} – {end_month} {end_dt.day}, {end_dt.year}"
+
 def calculate_forecast_advisory(
     season_name: str,
     target_year_start: int,
@@ -185,7 +209,7 @@ def calculate_forecast_advisory(
     if not is_supported or target_year_start < 2026 or target_year_start > 2027:
         return {
             "case": "E",
-            "message": "An updated forecast is needed for this season.",
+            "message": "An updated forecast is needed for this season. Check whether a newer forecast is available.",
             "badge_label": "Update needed",
             "recheck_date_str": "",
             "season_start_date_str": "",
@@ -193,6 +217,7 @@ def calculate_forecast_advisory(
             "is_past_recheck": True,
             "is_season_started": False,
             "is_season_ended": True,
+            "recheck_tooltip": RECHECK_TOOLTIP,
         }
 
     # Season calendar boundaries (EXP_36 specification)
@@ -206,19 +231,21 @@ def calculate_forecast_advisory(
         s_start = date(target_year_start, 10, 15)
         s_end = date(target_year_start + 1, 3, 15)
 
-    recheck_dt = s_start - timedelta(days=14)
-    recheck_str = f"{recheck_dt.strftime('%B')} {recheck_dt.day}, {recheck_dt.year}"
+    # 7–14 calendar days before season begins (season start minus 14 to minus 7 days, inclusive)
+    recheck_start_dt = s_start - timedelta(days=14)
+    recheck_end_dt = s_start - timedelta(days=7)
+    recheck_str = format_recheck_range(recheck_start_dt, recheck_end_dt)
     start_str = f"{s_start.strftime('%B')} {s_start.day}, {s_start.year}"
     end_str = f"{s_end.strftime('%B')} {s_end.day}, {s_end.year}"
 
     is_season_started = current_day >= s_start
     is_season_ended = current_day >= s_end
-    is_past_recheck = current_day >= recheck_dt
+    is_past_recheck = current_day > recheck_end_dt
 
     if is_season_ended:
         return {
             "case": "E",
-            "message": "An updated forecast is needed for this season.",
+            "message": "An updated forecast is needed for this season. Check whether a newer forecast is available.",
             "badge_label": "Season concluded",
             "recheck_date_str": recheck_str,
             "season_start_date_str": start_str,
@@ -226,12 +253,13 @@ def calculate_forecast_advisory(
             "is_past_recheck": True,
             "is_season_started": True,
             "is_season_ended": True,
+            "recheck_tooltip": RECHECK_TOOLTIP,
         }
 
     if is_season_started:
         return {
             "case": "A",
-            "message": "This growing season has started. Check for the latest forecast update when new information becomes available.",
+            "message": "This growing season has started. Check whether a newer forecast is available.",
             "badge_label": "Season in progress",
             "recheck_date_str": recheck_str,
             "season_start_date_str": start_str,
@@ -239,44 +267,48 @@ def calculate_forecast_advisory(
             "is_past_recheck": True,
             "is_season_started": True,
             "is_season_ended": False,
+            "recheck_tooltip": RECHECK_TOOLTIP,
         }
 
     if is_past_recheck and not is_season_started:
         return {
             "case": "D",
-            "message": "The suggested review date has passed. Check whether a newer forecast is available before planning.",
-            "badge_label": "Review suggested",
+            "message": "Check whether a newer forecast is available.",
+            "badge_label": "Check for updates",
             "recheck_date_str": recheck_str,
             "season_start_date_str": start_str,
             "season_end_date_str": end_str,
             "is_past_recheck": True,
             "is_season_started": False,
             "is_season_ended": False,
+            "recheck_tooltip": RECHECK_TOOLTIP,
         }
 
     if planning_order == 3:
         return {
             "case": "C",
-            "message": f"Advance forecast — check again on {recheck_str} as the growing season approaches.",
-            "badge_label": f"Check on {recheck_str}",
+            "message": f"Recommended time to check again: {recheck_str}.",
+            "badge_label": f"Check {recheck_str}",
             "recheck_date_str": recheck_str,
             "season_start_date_str": start_str,
             "season_end_date_str": end_str,
             "is_past_recheck": False,
             "is_season_started": False,
             "is_season_ended": False,
+            "recheck_tooltip": RECHECK_TOOLTIP,
         }
 
     return {
         "case": "B",
-        "message": f"Early forecast — check again on {recheck_str} for the latest available estimate.",
-        "badge_label": f"Check on {recheck_str}",
+        "message": f"Recommended time to check again: {recheck_str}.",
+        "badge_label": f"Check {recheck_str}",
         "recheck_date_str": recheck_str,
         "season_start_date_str": start_str,
         "season_end_date_str": end_str,
         "is_past_recheck": False,
         "is_season_started": False,
         "is_season_ended": False,
+        "recheck_tooltip": RECHECK_TOOLTIP,
     }
 
 # ─── Load Release Assets ───────────────────────────────────────────────────
@@ -435,11 +467,25 @@ class ReleaseDataStore:
         # Historical Agriculture & Environmental records (2006-2026)
         hist_agri_file = path / "inputs" / "Historical_Agriculture_Weather_RS_GIS_2006_2026.csv"
         self.df_historical: Optional[pd.DataFrame] = None
+        self.latest_recorded_yield: Dict[Tuple[str, str], Tuple[float, str]] = {}
         if hist_agri_file.exists():
             try:
                 self.df_historical = pd.read_csv(hist_agri_file)
                 self.df_historical["norm_district"] = self.df_historical["District"].apply(norm_name)
-            except Exception:
+                # Precompute Latest Recorded Actual Crop Yields (BBS) for all (norm_district, crop)
+                valid_yields = self.df_historical[
+                    self.df_historical["Yield_Hectare"].notna() &
+                    (self.df_historical["Yield_Hectare"] > 0)
+                ].copy()
+                if not valid_yields.empty:
+                    valid_yields = valid_yields.sort_values("agri_year")
+                    for (nd, cr), group in valid_yields.groupby(["norm_district", "Crop"]):
+                        latest_row = group.iloc[-1]
+                        y_val = round(float(latest_row["Yield_Hectare"]), 3)
+                        y_year = str(latest_row["agri_year"])
+                        self.latest_recorded_yield[(nd, cr)] = (y_val, y_year)
+            except Exception as e:
+                logger.warning(f"Failed to load historical agriculture records: {e}")
                 self.df_historical = None
 
         # Precompute Seasonal EVI (MODIS MOD13A3) for Historical Series
@@ -605,17 +651,23 @@ data_store = ReleaseDataStore(RELEASE_DIR)
 
 app = FastAPI(
     title="Bangladesh Crop Outlook API",
-    description="Operational forecasting API serving verified EXP_36 Random Forest yield and SARIMA environmental models.",
+    description="Operational forecasting API serving verified TabPFN yield and SARIMA environmental models.",
     version="1.0.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_origin_regex=r"^https?:\/\/.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+async def on_startup():
+    asyncio.create_task(start_keep_alive())
 
 # ─── Pydantic Response Schemas ─────────────────────────────────────────────
 
@@ -675,6 +727,9 @@ class ForecastRecordResponse(BaseModel):
     )
     calibrated_interval_available: bool = False
     explanation: Optional[Dict[str, Any]] = None
+    # Latest actual recorded crop yield from historical BBS dataset (EXP_38 Change 2)
+    last_recorded_yield_t_ha: Optional[float] = None
+    last_recorded_year: Optional[str] = None
 
 class EnvironmentalPoint(BaseModel):
     date: str  # YYYY-MM
@@ -984,6 +1039,10 @@ def get_forecast(
         zero_area,
     )
 
+    hist_entry = data_store.latest_recorded_yield.get((norm_dist, crop))
+    last_yield = hist_entry[0] if hist_entry else None
+    last_year = hist_entry[1] if hist_entry else None
+
     return ForecastRecordResponse(
         district=canonical_dist,
         crop=crop,
@@ -1005,6 +1064,8 @@ def get_forecast(
         prediction_error_tooltip=error_tooltip,
         calibrated_interval_available=False,
         explanation=explanation,
+        last_recorded_yield_t_ha=last_yield,
+        last_recorded_year=last_year,
     )
 
 @app.get("/api/forecasts", response_model=List[ForecastRecordResponse])
@@ -1046,6 +1107,11 @@ def get_all_forecasts(
         else:
             all_error_tooltip = "Historical error not available."
 
+        norm_d = norm_name(str(r["District"]))
+        hist_entry = data_store.latest_recorded_yield.get((norm_d, str(r["Crop"])))
+        last_yield = hist_entry[0] if hist_entry else None
+        last_year = hist_entry[1] if hist_entry else None
+
         results.append(
             ForecastRecordResponse(
                 district=str(r["District"]),
@@ -1068,6 +1134,8 @@ def get_all_forecasts(
                 prediction_error_tooltip=all_error_tooltip,
                 calibrated_interval_available=False,
                 explanation=None,
+                last_recorded_yield_t_ha=last_yield,
+                last_recorded_year=last_year,
             )
         )
 
@@ -1403,6 +1471,203 @@ def get_environmental_summary(district: str = Query("Dinajpur")):
         "district": canonical_dist,
         "variables": summary,
         "variable_freshness": data_store.variable_freshness,
+    }
+
+MONTH_FULL_NAMES = {
+    "01": "January", "02": "February", "03": "March", "04": "April",
+    "05": "May", "06": "June", "07": "July", "08": "August",
+    "09": "September", "10": "October", "11": "November", "12": "December"
+}
+MONTH_SHORT_NAMES = {
+    "01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr",
+    "05": "May", "06": "Jun", "07": "Jul", "08": "Aug",
+    "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"
+}
+
+SEASON_DEFINITIONS = {
+    "Rabi": {
+        "season_label": "Rabi 2026–27",
+        "calendar_dates": "October 15, 2026 – March 14, 2027",
+        "months": ["2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03"],
+        "is_long_horizon": False,
+        "planning_order": 1,
+        "target_year": 2026,
+    },
+    "Kharif-I": {
+        "season_label": "Kharif-I 2027",
+        "calendar_dates": "March 15, 2027 – July 14, 2027",
+        "months": ["2027-03", "2027-04", "2027-05", "2027-06", "2027-07"],
+        "is_long_horizon": True,
+        "planning_order": 2,
+        "target_year": 2027,
+    },
+    "Kharif-II": {
+        "season_label": "Kharif-II 2027",
+        "calendar_dates": "July 15, 2027 – October 14, 2027",
+        "months": ["2027-07", "2027-08", "2027-09", "2027-10"],
+        "is_long_horizon": True,
+        "planning_order": 3,
+        "target_year": 2027,
+    },
+}
+
+ENV_VAR_SPECS = {
+    "rainfall_mm": {
+        "label": "Rainfall",
+        "unit": "mm",
+        "description": "Monthly total",
+        "formatter": lambda v: f"{v:.1f} mm",
+    },
+    "temperature_c": {
+        "label": "Temperature",
+        "unit": "°C",
+        "description": "Monthly mean",
+        "formatter": lambda v: f"{v:.1f} °C",
+    },
+    "ndvi": {
+        "label": "NDVI",
+        "unit": "index",
+        "description": "Vegetation index",
+        "formatter": lambda v: f"{v:.3f}",
+    },
+    "evi": {
+        "label": "EVI",
+        "unit": "index",
+        "description": "Vegetation index",
+        "formatter": lambda v: f"{v:.3f}",
+    },
+    "soil_moisture_7_28cm": {
+        "label": "Soil Moisture",
+        "unit": "m³/m³",
+        "description": "Volumetric water fraction (7–28 cm)",
+        "formatter": lambda v: f"{v:.3f} m³/m³",
+    },
+}
+
+@app.get("/api/environmental/seasonal-outlook")
+def get_seasonal_environmental_outlook(
+    district: str = Query("Dinajpur", description="District name"),
+    season: str = Query("Rabi 2026–27", description="Season name or label"),
+    variable: Optional[str] = Query(None, description="Optional variable filter"),
+):
+    """Returns monthly environmental forecasts across all season months for the selected district (EXP_38 Change 3 & 4)."""
+    norm_dist = norm_name(district)
+    if norm_dist not in data_store.district_norm_map:
+        raise HTTPException(status_code=404, detail=f"Unknown district: '{district}'")
+    canonical_dist = data_store.district_norm_map[norm_dist]
+
+    # Resolve season definition
+    s_key = "Rabi"
+    clean_s = season.strip().lower()
+    if "kharif-i" in clean_s and "ii" not in clean_s:
+        s_key = "Kharif-I"
+    elif "kharif-ii" in clean_s or "kharif ii" in clean_s:
+        s_key = "Kharif-II"
+
+    s_def = SEASON_DEFINITIONS[s_key]
+
+    # Current date in Asia/Dhaka
+    try:
+        current_day = datetime.now(ZoneInfo("Asia/Dhaka")).date()
+    except Exception:
+        current_day = date.today()
+    current_month_str = f"{current_day.year:04d}-{current_day.month:02d}"
+
+    # Recheck guidance using centralized date-aware calculation
+    advisory_info = calculate_forecast_advisory(
+        season_name=s_key,
+        target_year_start=s_def["target_year"],
+        planning_order=s_def["planning_order"],
+        current_day=current_day,
+    )
+
+    advance_notice = None
+    if s_def["is_long_horizon"]:
+        advance_notice = {
+            "message": "Early outlook — weather conditions may change before the season begins. Check again closer to the growing season.",
+            "recheck_range": advisory_info["recheck_date_str"],
+            "recheck_message": f"Suggested time to check again: {advisory_info['recheck_date_str']}.",
+            "tooltip": RECHECK_TOOLTIP,
+        }
+
+    # Target variables
+    target_vars = [variable] if variable and variable in ENV_VAR_SPECS else list(ENV_VAR_SPECS.keys())
+
+    # Build monthly data from df_monthly_sources
+    var_results = {}
+    for var in target_vars:
+        spec = ENV_VAR_SPECS[var]
+        months_list = []
+
+        # Filter audit dataframe
+        df_sub = pd.DataFrame()
+        if data_store.df_monthly_sources is not None:
+            df_sub = data_store.df_monthly_sources[
+                (data_store.df_monthly_sources["District"] == canonical_dist) &
+                (data_store.df_monthly_sources["Variable"] == var)
+            ].copy()
+            if not df_sub.empty:
+                df_sub["m_str"] = df_sub["Month"].str.slice(0, 7)
+                df_sub = df_sub.drop_duplicates(subset=["m_str"])
+
+        month_val_map = {}
+        if not df_sub.empty:
+            for _, r in df_sub.iterrows():
+                month_val_map[r["m_str"]] = (float(r["Value"]), str(r.get("Source", "SARIMA")))
+
+        for m_str in s_def["months"]:
+            yr_str, mo_str = m_str.split("-")
+            month_name = f"{MONTH_FULL_NAMES.get(mo_str, mo_str)} {yr_str}"
+            short_month = MONTH_SHORT_NAMES.get(mo_str, mo_str)
+
+            is_curr = m_str == current_month_str
+            is_rem = m_str >= current_month_str if s_key == "Rabi" else True
+
+            if m_str in month_val_map:
+                v_val, v_src = month_val_map[m_str]
+                data_type = "forecast"
+                data_type_label = "Forecast estimate"
+                source_label = "SARIMA Forecast"
+                fmt_val = spec["formatter"](v_val)
+            else:
+                v_val = None
+                data_type = "unavailable"
+                data_type_label = "Data unavailable"
+                source_label = "Not available"
+                fmt_val = "—"
+
+            months_list.append({
+                "month": m_str,
+                "month_name": month_name,
+                "short_month": short_month,
+                "value": v_val,
+                "formatted_value": fmt_val,
+                "data_type": data_type,
+                "data_type_label": data_type_label,
+                "source": source_label,
+                "is_current_month": is_curr,
+                "is_remaining": is_rem,
+            })
+
+        var_results[var] = {
+            "variable": var,
+            "label": spec["label"],
+            "unit": spec["unit"],
+            "description": spec["description"],
+            "months": months_list,
+        }
+
+    return {
+        "district": canonical_dist,
+        "season": s_def["season_label"],
+        "season_name": s_key,
+        "calendar_dates": s_def["calendar_dates"],
+        "is_current_season": s_key == "Rabi",
+        "is_long_horizon": s_def["is_long_horizon"],
+        "advance_notice": advance_notice,
+        "recheck_guidance": advisory_info["message"],
+        "footnote": "Note: Environmental observations and forecasts represent full calendar months, which may partially extend beyond the exact 15th–14th seasonal calendar boundaries.",
+        "variables": var_results,
     }
 
 @app.get("/api/metadata", response_model=MetadataResponse)

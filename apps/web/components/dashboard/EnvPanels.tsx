@@ -45,7 +45,7 @@ export function EnvPanelCard({ panel, loading = false, variableType }: EnvPanelP
         <CardTitle>{meta.label}</CardTitle>
         {panel ? (
           <Badge variant="blue" style={{ fontSize: '0.6rem' }}>
-            {panel.data.some(d => d.isForecasted) ? 'SARIMA Forecast' : panel.source}
+            {panel.data.some(d => d.isForecasted) ? 'Seasonal Forecast' : panel.source}
           </Badge>
         ) : (
           <Badge variant="gray">No data</Badge>

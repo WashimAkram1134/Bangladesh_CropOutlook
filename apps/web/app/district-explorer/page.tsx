@@ -261,7 +261,10 @@ function DistrictDrawer({ record, summary, onClose }: {
           )}
 
           {/* Recheck recommendation (EXP_38 Date-Aware Advisory) */}
-          <div className="rounded-xl border border-[#c6e8d0] p-4 bg-[#f0faf4]">
+          <div
+            className="rounded-xl border border-[#c6e8d0] p-4 bg-[#f0faf4] cursor-help"
+            title={drawerAdvisory.recheckTooltip}
+          >
             <p className="text-xs font-semibold text-[#155338] uppercase tracking-wider mb-1">When to recheck</p>
             <p className="text-sm text-[#1b4332] leading-relaxed">{drawerAdvisory.message}</p>
           </div>
@@ -534,7 +537,7 @@ function DistrictExplorerContent() {
           <div>
             <h1 className="text-2xl font-bold text-[#141c17] mb-0.5">District Explorer</h1>
             <p className="text-sm text-[#6b7c72]">
-              All 64 Bangladesh districts · {displaySeason} · EXP_36 verified forecasts
+              All 64 Bangladesh districts · {displaySeason} · Research-based forecasts
             </p>
           </div>
           <a
@@ -647,7 +650,7 @@ function DistrictExplorerContent() {
         {loading && (
           <div className="card p-10 flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-[#155338] border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-[#6b7c72]">Loading EXP_36 forecasts…</p>
+            <p className="text-sm text-[#6b7c72]">Loading crop forecasts…</p>
           </div>
         )}
 
@@ -759,7 +762,11 @@ function DistrictExplorerContent() {
 
             {/* ── Dynamic Early Forecast Season Advisory (EXP_38) ── */}
             {activeAdvisory && (
-              <div className="fade-up rounded-xl bg-[#f0faf4] border border-[#c6e8d0] px-4 py-3 flex items-center gap-3 text-xs text-[#155338]" style={{ animationDelay: '0.14s' }}>
+              <div
+                className="fade-up rounded-xl bg-[#f0faf4] border border-[#c6e8d0] px-4 py-3 flex items-center gap-3 text-xs text-[#155338] cursor-help"
+                title={activeAdvisory.recheckTooltip}
+                style={{ animationDelay: '0.14s' }}
+              >
                 <Calendar size={15} className="shrink-0 text-[#155338]" />
                 <span className="font-medium text-[#155338] leading-relaxed">
                   {activeAdvisory.message}

@@ -1,0 +1,4 @@
+Planning_Order,Season,Target_Year_Start,Season_Label,Window_Start,Window_End_Exclusive,Planning_Status,Crops
+1,Rabi,2026,Rabi 2026–27,2026-10-15,2027-03-15,In progress — updated estimate,"Boro Rice, Potato, Wheat"
+2,Kharif-I,2027,Kharif-I 2027,2027-03-15,2027-07-15,Upcoming — planning window,"Aus Rice, Jute"
+3,Kharif-II,2027,Kharif-II 2027,2027-07-15,2027-10-15,Upcoming — planning window,Aman Rice

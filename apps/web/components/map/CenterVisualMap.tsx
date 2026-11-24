@@ -163,7 +163,7 @@ export function CenterVisualMap({
       >
         <svg
           viewBox="0 0 600 700"
-          className="w-full h-full max-h-[96%] drop-shadow-lg"
+          className="w-auto h-full max-h-[96%] drop-shadow-lg"
         >
           <defs>
             <filter id="hotspotGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -322,7 +322,7 @@ export function CenterVisualMap({
       {/* Bottom Left Legend (Distinct Official EXP_38 Palette) */}
       <div className="absolute bottom-4 left-4 z-10 bg-white/95 backdrop-blur-md rounded-2xl p-2.5 border border-[#e2ebe4] shadow-md pointer-events-auto text-[10px] font-medium text-[#141c17] max-w-[280px]">
         <div className="font-bold text-[11px] mb-1.5 flex items-center justify-between">
-          <span>{selectedMetric === 'yield' ? 'Predicted Yield (t/ha)' : 'Estimated Production (tonnes)'}</span>
+          <span>{selectedMetric === 'yield' ? 'Estimated Yield (t/ha)' : 'Estimated Production (tonnes)'}</span>
           <span className="text-[10px] text-[#15803d] font-semibold">{crop}</span>
         </div>
         <div className="flex items-center gap-1">

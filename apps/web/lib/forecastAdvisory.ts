@@ -5,6 +5,9 @@
  * Reusable across Dashboard, District Explorer, Forecast Comparison, and District Detail Drawer.
  */
 
+export const FORECAST_RECHECK_TOOLTIP =
+  'Check during this period for a more up-to-date forecast before the growing season begins. New information may help improve the estimate.';
+
 export type AdvisoryCase = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export interface ForecastAdvisory {
@@ -12,6 +15,7 @@ export interface ForecastAdvisory {
   message: string;
   badgeLabel: string;
   recheckDateStr: string;
+  recheckTooltip: string;
   seasonStartDateStr: string;
   seasonEndDateStr: string;
   isPastRecheck: boolean;
@@ -33,6 +37,27 @@ const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+/**
+ * Formats a date range cleanly:
+ * - Same month/year: "July 1–8, 2027"
+ * - Spanning months: "February 25 – March 4, 2027"
+ * - Spanning years: "December 28, 2026 – January 4, 2027"
+ */
+export function formatRecheckRange(startDate: Date, endDate: Date): string {
+  const startMonth = MONTH_NAMES[startDate.getMonth()];
+  const endMonth = MONTH_NAMES[endDate.getMonth()];
+  const startYear = startDate.getFullYear();
+  const endYear = endDate.getFullYear();
+
+  if (startMonth === endMonth && startYear === endYear) {
+    return `${startMonth} ${startDate.getDate()}–${endDate.getDate()}, ${startYear}`;
+  } else if (startYear === endYear) {
+    return `${startMonth} ${startDate.getDate()} – ${endMonth} ${endDate.getDate()}, ${startYear}`;
+  } else {
+    return `${startMonth} ${startDate.getDate()}, ${startYear} – ${endMonth} ${endDate.getDate()}, ${endYear}`;
+  }
+}
 
 // Static deterministic date for SSR and prerender phases (Nov 3, 2026 Asia/Dhaka)
 // Prevents Next.js Turbopack blocking route errors on new Date() in Client Components during prerender
@@ -95,9 +120,10 @@ export function getForecastAdvisory({
   if (!isSupported || targetYearStart < 2026 || targetYearStart > 2027) {
     return {
       caseType: 'E',
-      message: 'An updated forecast is needed for this season.',
+      message: 'An updated forecast is needed for this season. Check whether a newer forecast is available.',
       badgeLabel: 'Update needed',
       recheckDateStr: '',
+      recheckTooltip: FORECAST_RECHECK_TOOLTIP,
       seasonStartDateStr: '',
       seasonEndDateStr: '',
       isPastRecheck: true,
@@ -127,13 +153,15 @@ export function getForecastAdvisory({
     sEnd = new Date(targetYearStart + 1, 2, 15); // March 15 (next year)
   }
 
-  // Recommended pre-season recheck date: season start minus 14 calendar days
-  // March 15 - 14 days = March 1
-  // July 15 - 14 days = July 1
-  // October 15 - 14 days = October 1
-  const recheckDate = new Date(sStart.getFullYear(), sStart.getMonth(), sStart.getDate() - 14);
+  // Recommended pre-season recheck period: 7–14 calendar days before season begins
+  // season start minus 14 days through season start minus 7 days, inclusive.
+  // March 15: March 1–8
+  // July 15: July 1–8
+  // October 15: October 1–8
+  const recheckStartDate = new Date(sStart.getFullYear(), sStart.getMonth(), sStart.getDate() - 14);
+  const recheckEndDate = new Date(sStart.getFullYear(), sStart.getMonth(), sStart.getDate() - 7);
 
-  const recheckDateStr = `${MONTH_NAMES[recheckDate.getMonth()]} ${recheckDate.getDate()}, ${recheckDate.getFullYear()}`;
+  const recheckDateStr = formatRecheckRange(recheckStartDate, recheckEndDate);
   const seasonStartDateStr = `${MONTH_NAMES[sStart.getMonth()]} ${sStart.getDate()}, ${sStart.getFullYear()}`;
   const seasonEndDateStr = `${MONTH_NAMES[sEnd.getMonth()]} ${sEnd.getDate()}, ${sEnd.getFullYear()}`;
 
@@ -141,20 +169,21 @@ export function getForecastAdvisory({
   const todayTime = today.getTime();
   const startTime = sStart.getTime();
   const endTime = sEnd.getTime();
-  const recheckTime = recheckDate.getTime();
+  const recheckEndTime = recheckEndDate.getTime();
 
   const isSeasonStarted = todayTime >= startTime;
   const isSeasonEnded = todayTime >= endTime;
-  const isPastRecheck = todayTime >= recheckTime;
+  const isPastRecheck = todayTime > recheckEndTime;
   const isCurrentSeason = isSeasonStarted && !isSeasonEnded;
 
   // ── CASE E: Season has already ended
   if (isSeasonEnded) {
     return {
       caseType: 'E',
-      message: 'An updated forecast is needed for this season.',
+      message: 'An updated forecast is needed for this season. Check whether a newer forecast is available.',
       badgeLabel: 'Season concluded',
       recheckDateStr,
+      recheckTooltip: FORECAST_RECHECK_TOOLTIP,
       seasonStartDateStr,
       seasonEndDateStr,
       isPastRecheck: true,
@@ -169,9 +198,10 @@ export function getForecastAdvisory({
   if (isSeasonStarted) {
     return {
       caseType: 'A',
-      message: 'This growing season has started. Check for the latest forecast update when new information becomes available.',
+      message: 'This growing season has started. Check whether a newer forecast is available.',
       badgeLabel: 'Season in progress',
       recheckDateStr,
+      recheckTooltip: FORECAST_RECHECK_TOOLTIP,
       seasonStartDateStr,
       seasonEndDateStr,
       isPastRecheck: true,
@@ -182,13 +212,14 @@ export function getForecastAdvisory({
     };
   }
 
-  // ── CASE D: Recheck date has passed, but season has not started yet
+  // ── CASE D: Recheck date range has passed, but season has not started yet
   if (isPastRecheck && !isSeasonStarted) {
     return {
       caseType: 'D',
-      message: 'The suggested review date has passed. Check whether a newer forecast is available before planning.',
-      badgeLabel: 'Review suggested',
+      message: 'Check whether a newer forecast is available.',
+      badgeLabel: 'Check for updates',
       recheckDateStr,
+      recheckTooltip: FORECAST_RECHECK_TOOLTIP,
       seasonStartDateStr,
       seasonEndDateStr,
       isPastRecheck: true,
@@ -203,9 +234,10 @@ export function getForecastAdvisory({
   if (planningOrder === 3) {
     return {
       caseType: 'C',
-      message: `Advance forecast — check again on ${recheckDateStr} as the growing season approaches.`,
-      badgeLabel: `Check on ${recheckDateStr}`,
+      message: `Recommended time to check again: ${recheckDateStr}.`,
+      badgeLabel: `Check ${recheckDateStr}`,
       recheckDateStr,
+      recheckTooltip: FORECAST_RECHECK_TOOLTIP,
       seasonStartDateStr,
       seasonEndDateStr,
       isPastRecheck: false,
@@ -216,12 +248,13 @@ export function getForecastAdvisory({
     };
   }
 
-  // ── CASE B: Upcoming season, recheck date is in the future
+  // ── CASE B: Upcoming season, recheck period is in the future
   return {
     caseType: 'B',
-    message: `Early forecast — check again on ${recheckDateStr} for the latest available estimate.`,
-    badgeLabel: `Check on ${recheckDateStr}`,
+    message: `Recommended time to check again: ${recheckDateStr}.`,
+    badgeLabel: `Check ${recheckDateStr}`,
     recheckDateStr,
+    recheckTooltip: FORECAST_RECHECK_TOOLTIP,
     seasonStartDateStr,
     seasonEndDateStr,
     isPastRecheck: false,

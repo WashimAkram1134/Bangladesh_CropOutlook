@@ -49,8 +49,8 @@ export function LeftSidebar({ onLanguageToggle, locale = 'en' }: LeftSidebarProp
     {
       id: 'forecast-comparison',
       href: '/forecast-comparison',
-      label: 'Crop & Season Planner',
-      labelBn: 'ফসল ও মৌসুম পরিকল্পনাকারী',
+      label: 'Smart Crop & Season Planner',
+      labelBn: 'স্মার্ট ফসল ও মৌসুম পরিকল্পনাকারী',
       icon: BarChart3,
       isActive: pathname.startsWith('/forecast-comparison'),
       isFuture: false,
@@ -202,7 +202,7 @@ export function LeftSidebar({ onLanguageToggle, locale = 'en' }: LeftSidebarProp
             <Info size={20} strokeWidth={1.8} />
           </Link>
           <div className="absolute left-full ml-3 px-2.5 py-1 bg-[#141c17] text-white text-xs font-medium rounded-md whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-            About System (EXP_36)
+            Data & Methodology
           </div>
         </div>
       </nav>
@@ -237,7 +237,7 @@ export function LeftSidebar({ onLanguageToggle, locale = 'en' }: LeftSidebarProp
         {/* User Avatar Circle */}
         <div
           className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-[#e2e8f0] flex items-center justify-center relative cursor-pointer"
-          title="Researcher: Washim Akram (EXP_36)"
+          title="Researcher: Washim Akram"
         >
           {/* Avatar SVG Portrait */}
           <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">

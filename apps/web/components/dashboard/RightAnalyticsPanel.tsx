@@ -18,7 +18,12 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { District } from '@/lib/types';
-import type { SeasonItem, EnvironmentalSeriesResponse, EnvironmentalSummaryResponse } from '@/lib/api';
+import type {
+  SeasonItem,
+  EnvironmentalSeriesResponse,
+  EnvironmentalSummaryResponse,
+  SeasonalOutlookResponse,
+} from '@/lib/api';
 import { api } from '@/lib/api';
 import { getSeasonItemAdvisory } from '@/lib/forecastAdvisory';
 import {
@@ -54,6 +59,42 @@ const ENV_VARS: { key: EnvVarKey; label: string; unit: string; icon: any }[] = [
   { key: 'soil_moisture_7_28cm', label: 'Soil Moisture', unit: 'm³/m³', icon: Layers },
 ];
 
+function formatSeasonDates(s: SeasonItem): string {
+  if (s.season === 'Rabi') {
+    return `Oct 15, ${s.target_year_start} – Mar 14, ${s.target_year_start + 1}`;
+  } else if (s.season === 'Kharif-I') {
+    return `Mar 15, ${s.target_year_start} – Jul 14, ${s.target_year_start}`;
+  } else if (s.season === 'Kharif-II') {
+    return `Jul 15, ${s.target_year_start} – Oct 14, ${s.target_year_start}`;
+  }
+  return `${s.window_start} to ${s.window_end_exclusive}`;
+}
+
+function getSeasonPlanningBadge(index: number, isSelected: boolean) {
+  if (index === 0) {
+    return {
+      label: 'Current Season',
+      className: isSelected
+        ? 'bg-[#15803d] text-white font-bold'
+        : 'bg-[#eafaf1] text-[#15803d] font-semibold border border-[#c9eed7]',
+    };
+  }
+  if (index === 1) {
+    return {
+      label: 'Upcoming Season',
+      className: isSelected
+        ? 'bg-[#0284c7] text-white font-medium'
+        : 'bg-[#f0f9ff] text-[#0369a1] font-semibold border border-[#bae6fd]',
+    };
+  }
+  return {
+    label: 'Planning Ahead',
+    className: isSelected
+      ? 'bg-[#64746b] text-white font-medium'
+      : 'bg-[#f8faf8] text-[#64746b] font-semibold border border-[#e5ebe6]',
+  };
+}
+
 export function RightAnalyticsPanel({
   districts,
   selectedDistrict,
@@ -70,11 +111,16 @@ export function RightAnalyticsPanel({
 
   const advisory = getSeasonItemAdvisory(season);
 
-  // Environmental Series State
+  // Environmental Series State (CARD 2)
   const [activeVar, setActiveVar] = useState<EnvVarKey>('rainfall_mm');
   const [seriesData, setSeriesData] = useState<EnvironmentalSeriesResponse | null>(null);
   const [summaryData, setSummaryData] = useState<EnvironmentalSummaryResponse | null>(null);
   const [isLoadingSeries, setIsLoadingSeries] = useState(false);
+
+  // Seasonal Outlook State (CHANGE 3 & 4)
+  const [selectedOutlookVar, setSelectedOutlookVar] = useState<EnvVarKey>('rainfall_mm');
+  const [seasonalOutlook, setSeasonalOutlook] = useState<SeasonalOutlookResponse | null>(null);
+  const [isLoadingOutlook, setIsLoadingOutlook] = useState(false);
 
   // Filtered districts for search
   const filteredDistricts = searchQuery.trim()
@@ -123,14 +169,37 @@ export function RightAnalyticsPanel({
     };
   }, [selectedDistrict, activeVar]);
 
-  // Lead-time classification rule based on season lead horizon
-  const leadHorizonMonths = season.season === 'Rabi' ? 7 : season.season === 'Kharif-I' ? 10 : 13;
-  const leadCategory =
-    leadHorizonMonths <= 3
-      ? { label: 'Near-Term Operational', color: 'text-green-700 bg-green-50 border-green-200' }
-      : leadHorizonMonths <= 7
-      ? { label: 'Medium-Horizon Planning', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' }
-      : { label: 'Long-Horizon Provisional', color: 'text-amber-800 bg-amber-50 border-amber-200' };
+  // Fetch Seasonal Environmental Outlook (CHANGE 3 & 4)
+  useEffect(() => {
+    let isCancelled = false;
+    setIsLoadingOutlook(true);
+    api
+      .getSeasonalOutlook(selectedDistrict.name, season.season_label)
+      .then((data) => {
+        if (!isCancelled) {
+          setSeasonalOutlook(data);
+          setIsLoadingOutlook(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch seasonal outlook:', err);
+        if (!isCancelled) setIsLoadingOutlook(false);
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedDistrict.name, season.season_label]);
+
+  // Season planner category for badge
+  const selectedSeasonIdx = planningSeasons.findIndex(
+    (s) => s.season_label === season.season_label
+  );
+  const plannerBadge =
+    selectedSeasonIdx === 0
+      ? { label: 'Current Season', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' }
+      : selectedSeasonIdx === 1
+      ? { label: 'Upcoming Season', color: 'text-sky-700 bg-sky-50 border-sky-200' }
+      : { label: 'Planning Ahead', color: 'text-[#64746b] bg-[#f8faf8] border-[#edf2ee]' };
 
   // Prepare chart data: distinguish observed vs SARIMA forecast
   const chartPoints = (seriesData?.points || []).map((p) => ({
@@ -149,6 +218,8 @@ export function RightAnalyticsPanel({
   }
 
   const currentVarDef = ENV_VARS.find((v) => v.key === activeVar) || ENV_VARS[0];
+  const outlookVarDef = ENV_VARS.find((v) => v.key === selectedOutlookVar) || ENV_VARS[0];
+  const currentOutlookVariable = seasonalOutlook?.variables?.[selectedOutlookVar];
 
   return (
     <div className="flex flex-col gap-3.5 w-full select-none">
@@ -280,7 +351,7 @@ export function RightAnalyticsPanel({
               Environmental Intelligence
             </h4>
             <p className="text-[10px] text-[#94a39b] mt-0.5">
-              Historical ERA5/MODIS observations vs forward SARIMA operational forecast
+              Historical weather observations vs forward seasonal forecast
             </p>
           </div>
         </div>
@@ -312,7 +383,7 @@ export function RightAnalyticsPanel({
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#f59e0b] border border-dashed border-amber-600" />
-              SARIMA Forecast (Oct 2026–2027)
+              Seasonal Forecast (Oct 2026–2027)
             </span>
           </div>
           <span className="font-bold text-[#141c17]">{currentVarDef.unit}</span>
@@ -394,22 +465,171 @@ export function RightAnalyticsPanel({
         </div>
       </div>
 
-      {/* ── CARD 3: Forecast Readiness & Seasonal Outlook (Replaces Fake Heatmap) ── */}
+      {/* ── CARD 2B: Upcoming Weather & Growing Conditions (CHANGE 3 & 4) ── */}
       <div className="bg-white rounded-[22px] p-4 border border-[#edf2ee] shadow-sm">
-        <div className="flex items-center justify-between mb-2.5">
-          <h4 className="text-xs font-bold text-[#141c17] flex items-center gap-1.5">
-            <Clock size={14} className="text-[#134e35]" />
-            Forecast Readiness & Seasonal Outlook
-          </h4>
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${leadCategory.color}`}>
-            {leadCategory.label}
+        <div className="flex items-center justify-between mb-1">
+          <div>
+            <h4 className="text-xs font-bold text-[#141c17] flex items-center gap-1.5">
+              <CloudRain size={14} className="text-[#134e35]" />
+              Upcoming Weather & Growing Conditions
+            </h4>
+            <p className="text-[10px] text-[#64746b] mt-0.5">
+              Explore expected rainfall, temperature, vegetation and soil moisture during the selected growing season.
+            </p>
+          </div>
+        </div>
+
+        {/* Variable Switcher Tabs */}
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 mt-2.5 mb-2 custom-scrollbar">
+          {ENV_VARS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              onClick={() => setSelectedOutlookVar(v.key)}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 transition-all ${
+                selectedOutlookVar === v.key
+                  ? 'bg-[#134e35] text-[#4ade80] shadow-sm'
+                  : 'bg-[#f1f5f2] text-[#64746b] hover:text-[#134e35]'
+              }`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Selected Variable Header & Metric Info */}
+        <div className="flex items-center justify-between text-[11px] px-1 mb-2">
+          <div className="font-bold text-[#141c17]">
+            {outlookVarDef.label} — <span className="font-normal text-[#64746b]">Monthly Outlook</span>
+          </div>
+          <span className="text-[10px] font-bold text-[#134e35] bg-[#eafaf1] px-2 py-0.5 rounded-full border border-[#c9eed7]">
+            Unit: {outlookVarDef.unit}
           </span>
         </div>
+
+        {/* Horizontal Scrollable Monthly Outlook Cards */}
+        {isLoadingOutlook ? (
+          <div className="py-6 text-center text-xs text-[#94a39b]">
+            Loading seasonal environmental outlook...
+          </div>
+        ) : currentOutlookVariable && currentOutlookVariable.months.length > 0 ? (
+          <div className="overflow-x-auto pb-1 custom-scrollbar">
+            <div className="flex items-stretch gap-2 min-w-max">
+              {currentOutlookVariable.months.map((m) => {
+                const isObserved = m.data_type === 'observed';
+                const isUnavailable = m.data_type === 'unavailable' || m.value === null;
+                return (
+                  <div
+                    key={m.month}
+                    className={`flex flex-col justify-between p-2.5 rounded-xl border w-28 shrink-0 transition-all ${
+                      m.is_current_month
+                        ? 'border-[#134e35] bg-[#f0faf4] ring-1 ring-[#15803d]'
+                        : m.is_remaining
+                        ? 'border-[#c9eed7] bg-[#fdfefe]'
+                        : 'border-[#edf2ee] bg-[#fafcfa]'
+                    }`}
+                  >
+                    {/* Month Label & Active Indicator */}
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-bold text-[#141c17]">{m.short_month}</span>
+                      {m.is_current_month ? (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#134e35] text-[#4ade80] font-bold">
+                          Current
+                        </span>
+                      ) : m.is_remaining ? (
+                        <span className="text-[9px] px-1 py-0.2 rounded bg-[#eafaf1] text-[#15803d] font-semibold">
+                          Remaining
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {/* Value & Unit */}
+                    <div className="my-1">
+                      {isUnavailable ? (
+                        <span className="text-xs text-[#94a39b] italic">Unavailable</span>
+                      ) : (
+                        <div className="text-sm font-extrabold text-[#141c17] tracking-tight">
+                          {m.formatted_value}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Data Status Indicator */}
+                    <div className="mt-1 pt-1 border-t border-[#edf2ee]">
+                      {isObserved ? (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#15803d]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#15803d]" />
+                          Recorded
+                        </span>
+                      ) : isUnavailable ? (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-medium text-[#94a39b]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#cbd5e1]" />
+                          Unavailable
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#b45309]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]" />
+                          Forecast
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-[#94a39b]">
+            No verified monthly records available for this season.
+          </div>
+        )}
+
+        {/* Boundary Notice / Footnote */}
+        <p className="text-[10px] text-[#94a39b] mt-2 leading-relaxed italic">
+          {seasonalOutlook?.footnote ||
+            'Note: Environmental observations and forecasts represent full calendar months, which may partially extend beyond the exact 15th–14th seasonal calendar boundaries.'}
+        </p>
+
+        {/* Advance Forecast Notice (CHANGE 4) */}
+        {seasonalOutlook?.advance_notice && (
+          <div
+            className="mt-2.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-2"
+            title={seasonalOutlook.advance_notice.tooltip}
+          >
+            <AlertCircle size={14} className="text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-0.5 leading-snug">
+              <div className="font-semibold text-amber-950">
+                {seasonalOutlook.advance_notice.message}
+              </div>
+              <div className="text-[11px] text-amber-800 font-medium">
+                {seasonalOutlook.advance_notice.recheck_message}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── CARD 3: Growing Season Planner (CHANGE 5) ── */}
+      <div className="bg-white rounded-[22px] p-4 border border-[#edf2ee] shadow-sm">
+        <div className="flex items-center justify-between mb-1">
+          <h4 className="text-xs font-bold text-[#141c17] flex items-center gap-1.5">
+            <Clock size={14} className="text-[#134e35]" />
+            Growing Season Planner
+          </h4>
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${plannerBadge.color}`}>
+            {plannerBadge.label}
+          </span>
+        </div>
+        <p className="text-[10px] text-[#64746b] mb-2.5">
+          See the current and upcoming growing seasons and their available crops.
+        </p>
 
         {/* Interactive 3-Season Timeline */}
         <div className="space-y-2 mb-3">
           {planningSeasons.map((s, idx) => {
             const isSelected = s.season_label === season.season_label;
+            const badge = getSeasonPlanningBadge(idx, isSelected);
+            const dateRange = formatSeasonDates(s);
             return (
               <div
                 key={s.season_label}
@@ -428,27 +648,28 @@ export function RightAnalyticsPanel({
                       }`}
                     />
                     <span className="font-bold text-[#141c17]">{s.season_label}</span>
-                    {idx === 0 && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#134e35] text-[#4ade80] font-bold">
-                        ACTIVE
-                      </span>
-                    )}
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded ${badge.className}`}>
+                      {badge.label}
+                    </span>
                   </div>
                   <span className="text-[11px] text-[#64746b] font-medium">
-                    {s.window_start.slice(5)} to {s.window_end_exclusive.slice(5)}
+                    {dateRange}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[10px] text-[#94a39b]">
                   <span>Crops: {s.crops.join(', ')}</span>
-                  <span>{idx === 0 ? 'Current window' : 'Upcoming window'}</span>
+                  <span>{idx === 0 ? 'Active window' : 'Upcoming window'}</span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Practical Seasonal Recheck Guidance (Non-Technical, EXP_38) */}
-        <div className="mt-3 p-2.5 rounded-xl bg-[#f0faf4] border border-[#c9eed7] text-[11px] text-[#14532d] flex items-start gap-2">
+        {/* Practical Seasonal Recheck Guidance */}
+        <div
+          className="mt-3 p-2.5 rounded-xl bg-[#f0faf4] border border-[#c9eed7] text-[11px] text-[#14532d] flex items-start gap-2 cursor-help"
+          title={advisory.recheckTooltip}
+        >
           <Calendar size={14} className="shrink-0 text-[#15803d] mt-0.5" />
           <div className="leading-tight">
             <strong>{advisory.isCurrentSeason ? 'Current planning season:' : 'Upcoming planning season:'}</strong>{' '}

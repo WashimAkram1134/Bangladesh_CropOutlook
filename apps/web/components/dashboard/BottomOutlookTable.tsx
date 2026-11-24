@@ -34,7 +34,7 @@ interface BottomOutlookTableProps {
   locale?: 'en' | 'bn';
 }
 
-type SortField = 'district' | 'yield' | 'production' | 'area';
+type SortField = 'district' | 'yield' | 'production' | 'area' | 'last_yield';
 type SortOrder = 'asc' | 'desc';
 
 function normName(val: string): string {
@@ -82,6 +82,17 @@ export function BottomOutlookTable({
     return Array.isArray(allForecasts) ? allForecasts : [];
   }, [allForecasts]);
 
+  // Dynamic friendly subtitle
+  const dynamicSubtitle = useMemo(() => {
+    if (searchQuery.trim()) {
+      return `Explore estimated ${crop} harvests matching "${searchQuery.trim()}" for ${season.season_label}.`;
+    }
+    if (selectedDivision !== 'All') {
+      return `Explore estimated ${crop} harvests across ${selectedDivision} Division for ${season.season_label}.`;
+    }
+    return `Explore estimated ${crop} harvests across 64 districts for ${season.season_label}.`;
+  }, [crop, season.season_label, searchQuery, selectedDivision]);
+
   // Filtered & Sorted records
   const filteredRecords = useMemo(() => {
     return safeForecasts
@@ -113,6 +124,9 @@ export function BottomOutlookTable({
         } else if (sortField === 'area') {
           valA = a.assumed_district_area_ha;
           valB = b.assumed_district_area_ha;
+        } else if (sortField === 'last_yield') {
+          valA = a.last_recorded_yield_t_ha ?? -1;
+          valB = b.last_recorded_yield_t_ha ?? -1;
         }
         return sortOrder === 'asc' ? valA - valB : valB - valA;
       });
@@ -145,8 +159,9 @@ export function BottomOutlookTable({
       'Season',
       'Predicted_Yield_t_ha',
       'District_Production_tonnes',
-      'Latest_Recorded_Area_ha',
-      'Forecast_Horizon_Months',
+      'Recorded_Area_ha',
+      'Last_Recorded_Yield_t_ha',
+      'Last_Recorded_Year',
     ];
     const rows = filteredRecords.map((r) => {
       const meta = districtMetaMap[normName(r.district)];
@@ -158,7 +173,10 @@ export function BottomOutlookTable({
         r.predicted_yield_t_ha.toFixed(3),
         r.estimated_district_production_tonnes.toFixed(1),
         r.assumed_district_area_ha.toFixed(1),
-        r.max_sarima_lead_months,
+        r.last_recorded_yield_t_ha !== null && r.last_recorded_yield_t_ha !== undefined
+          ? r.last_recorded_yield_t_ha.toFixed(3)
+          : 'N/A',
+        r.last_recorded_year ? `"${r.last_recorded_year}"` : 'N/A',
       ].join(',');
     });
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
@@ -199,14 +217,14 @@ export function BottomOutlookTable({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-[#141c17] tracking-tight">
-              District Forecast Overview
+              Crop Forecasts Across Bangladesh
             </h3>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#eafaf1] text-[#15803d] font-bold border border-[#c9eed7]">
               {filteredRecords.length} / {safeForecasts.length} Districts
             </span>
           </div>
           <p className="text-[11px] text-[#64746b] mt-0.5">
-            Verified EXP_36 predictions for {crop} • {season.season_label}
+            {dynamicSubtitle}
           </p>
         </div>
 
@@ -328,7 +346,7 @@ export function BottomOutlookTable({
                 className="py-2.5 px-3 cursor-pointer hover:text-[#134e35] transition-colors"
               >
                 <div className="flex items-center gap-1">
-                  <span>Predicted Yield</span>
+                  <span>Estimated Yield</span>
                   <ArrowUpDown size={11} />
                 </div>
               </th>
@@ -337,7 +355,7 @@ export function BottomOutlookTable({
                 className="py-2.5 px-3 cursor-pointer hover:text-[#134e35] transition-colors"
               >
                 <div className="flex items-center gap-1">
-                  <span>Est. District Prod</span>
+                  <span>Estimated District Production</span>
                   <ArrowUpDown size={11} />
                 </div>
               </th>
@@ -346,16 +364,25 @@ export function BottomOutlookTable({
                 className="py-2.5 px-3 cursor-pointer hover:text-[#134e35] transition-colors"
               >
                 <div className="flex items-center gap-1">
-                  <span>BBS Recorded Area</span>
+                  <span>Recorded Area</span>
                   <ArrowUpDown size={11} />
                 </div>
               </th>
               {userAreaHa !== null && userAreaHa !== undefined && userAreaHa > 0 && (
                 <th className="py-2.5 px-3 text-[#15803d]">
-                  User Prod ({areaInput} {LAND_UNITS_MAP[unit].shortLabel})
+                  Your Estimated Harvest ({areaInput} {LAND_UNITS_MAP[unit].shortLabel})
                 </th>
               )}
-              <th className="py-2.5 px-3">Forecast Lead</th>
+              <th
+                onClick={() => handleSort('last_yield')}
+                className="py-2.5 px-3 cursor-pointer hover:text-[#134e35] transition-colors"
+                title="Latest actual recorded crop yield from verified BBS statistics"
+              >
+                <div className="flex items-center gap-1">
+                  <span>Last Recorded Yield (t/ha)</span>
+                  <ArrowUpDown size={11} />
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#edf2ee]">
@@ -440,9 +467,26 @@ export function BottomOutlookTable({
                     )}
 
                     <td className="py-2.5 px-3 text-[#64746b]">
-                      <span className="px-2 py-0.5 rounded-full bg-[#f1f5f2] text-[10px] font-semibold text-[#4b5563]">
-                        {r.max_sarima_lead_months}m
-                      </span>
+                      {r.last_recorded_yield_t_ha !== null && r.last_recorded_yield_t_ha !== undefined ? (
+                        <div className="flex flex-col">
+                          <div className="flex items-baseline gap-1">
+                            <span className="font-bold text-[#141c17]">
+                              {r.last_recorded_yield_t_ha.toFixed(2)}
+                            </span>
+                            <span className="text-[10px] text-[#64746b]">t/ha</span>
+                          </div>
+                          {r.last_recorded_year && (
+                            <span
+                              className="text-[9px] text-[#94a39b]"
+                              title={`Latest actual recorded yield from agricultural year ${r.last_recorded_year}`}
+                            >
+                              {r.last_recorded_year}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#94a39b] italic">Not available</span>
+                      )}
                     </td>
                   </tr>
                 );

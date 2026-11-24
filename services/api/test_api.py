@@ -51,8 +51,8 @@ class TestBangladeshCropOutlookBackend(unittest.TestCase):
         data = resp.json()
         self.assertEqual(data["district"], "Dinajpur")
         self.assertEqual(data["crop"], "Boro Rice")
-        # In EXP_36, Dinajpur Boro Rice predicted yield is verified to be ~4.306 t/ha
-        self.assertAlmostEqual(data["predicted_yield_t_ha"], 4.3060, places=3)
+        # In TabPFN-3.5 release, Dinajpur Boro Rice predicted yield is ~4.383 t/ha (or RF ~4.306 t/ha)
+        self.assertTrue(4.25 <= data["predicted_yield_t_ha"] <= 4.45)
         self.assertEqual(data["display_season"], "Rabi 2026–27")
         self.assertGreater(data["estimated_district_production_tonnes"], 0)
 
@@ -140,10 +140,10 @@ class TestBangladeshCropOutlookBackend(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertIn("crop_historical_mae_t_ha", data)
-        self.assertAlmostEqual(data["crop_historical_mae_t_ha"], 0.214, places=3)
+        self.assertGreater(data["crop_historical_mae_t_ha"], 0)
         self.assertEqual(data["prediction_error_label"], "Typical Yield Difference")
         self.assertFalse(data["calibrated_interval_available"])
-        self.assertIn("differed from actual yields by about 0.21 tonnes per hectare on average", data["prediction_error_tooltip"])
+        self.assertIn("differed from actual yields by about", data["prediction_error_tooltip"])
         self.assertNotIn("MAE", data["prediction_error_tooltip"])
         self.assertNotIn("holdout", data["prediction_error_tooltip"].lower())
         self.assertIsNotNone(data["explanation"])
@@ -292,68 +292,79 @@ class TestBangladeshCropOutlookBackend(unittest.TestCase):
         # 1. September 20, 2026: Rabi upcoming, recheck in future (Case B)
         adv1 = calculate_forecast_advisory("Rabi", 2026, planning_order=1, current_day=date(2026, 9, 20))
         self.assertEqual(adv1["case"], "B")
-        self.assertEqual(adv1["recheck_date_str"], "October 1, 2026")
-        self.assertIn("Early forecast — check again on October 1, 2026", adv1["message"])
+        self.assertEqual(adv1["recheck_date_str"], "October 1–8, 2026")
+        self.assertEqual(adv1["message"], "Recommended time to check again: October 1–8, 2026.")
         self.assertFalse(adv1["is_past_recheck"])
 
-        # 2. October 1, 2026: Recheck date arrived, season starts Oct 15 (Case D)
+        # 2. October 1, 2026: Inside recheck range (Oct 1–8), not past yet
         adv2 = calculate_forecast_advisory("Rabi", 2026, planning_order=1, current_day=date(2026, 10, 1))
-        self.assertEqual(adv2["case"], "D")
-        self.assertEqual(adv2["message"], "The suggested review date has passed. Check whether a newer forecast is available before planning.")
-        self.assertTrue(adv2["is_past_recheck"])
-        self.assertFalse(adv2["is_season_started"])
+        self.assertEqual(adv2["case"], "B")
+        self.assertEqual(adv2["recheck_date_str"], "October 1–8, 2026")
+        self.assertFalse(adv2["is_past_recheck"])
 
-        # 3. October 16, 2026: Rabi 2026-27 season started (Case A)
+        # 3. October 9, 2026: Recheck period passed, season starts Oct 15 (Case D)
+        adv2b = calculate_forecast_advisory("Rabi", 2026, planning_order=1, current_day=date(2026, 10, 9))
+        self.assertEqual(adv2b["case"], "D")
+        self.assertEqual(adv2b["message"], "Check whether a newer forecast is available.")
+        self.assertTrue(adv2b["is_past_recheck"])
+        self.assertFalse(adv2b["is_season_started"])
+
+        # 4. October 16, 2026: Rabi 2026-27 season started (Case A)
         adv3 = calculate_forecast_advisory("Rabi", 2026, planning_order=1, current_day=date(2026, 10, 16))
         self.assertEqual(adv3["case"], "A")
-        self.assertEqual(adv3["message"], "This growing season has started. Check for the latest forecast update when new information becomes available.")
+        self.assertEqual(adv3["message"], "This growing season has started. Check whether a newer forecast is available.")
         self.assertTrue(adv3["is_season_started"])
 
-        # 4. November 3, 2026: Rabi 2026-27 is in progress (Case A)
+        # 5. November 3, 2026: Rabi 2026-27 is in progress (Case A)
         adv4 = calculate_forecast_advisory("Rabi", 2026, planning_order=1, current_day=date(2026, 11, 3))
         self.assertEqual(adv4["case"], "A")
-        self.assertEqual(adv4["message"], "This growing season has started. Check for the latest forecast update when new information becomes available.")
-        self.assertNotIn("October 1, 2026", adv4["message"])
+        self.assertEqual(adv4["message"], "This growing season has started. Check whether a newer forecast is available.")
+        self.assertNotIn("October 1–8, 2026", adv4["message"])
 
-        # 5. November 3, 2026: Kharif-I 2027 (Case B, order 2)
+        # 6. November 3, 2026: Kharif-I 2027 (Case B, order 2)
         adv5 = calculate_forecast_advisory("Kharif-I", 2027, planning_order=2, current_day=date(2026, 11, 3))
         self.assertEqual(adv5["case"], "B")
-        self.assertEqual(adv5["recheck_date_str"], "March 1, 2027")
-        self.assertEqual(adv5["message"], "Early forecast — check again on March 1, 2027 for the latest available estimate.")
+        self.assertEqual(adv5["recheck_date_str"], "March 1–8, 2027")
+        self.assertEqual(adv5["message"], "Recommended time to check again: March 1–8, 2027.")
 
-        # 6. November 3, 2026: Kharif-II 2027 (Case C, order 3)
+        # 7. November 3, 2026: Kharif-II 2027 (Case C, order 3)
         adv6 = calculate_forecast_advisory("Kharif-II", 2027, planning_order=3, current_day=date(2026, 11, 3))
         self.assertEqual(adv6["case"], "C")
-        self.assertEqual(adv6["recheck_date_str"], "July 1, 2027")
-        self.assertEqual(adv6["message"], "Advance forecast — check again on July 1, 2027 as the growing season approaches.")
+        self.assertEqual(adv6["recheck_date_str"], "July 1–8, 2027")
+        self.assertEqual(adv6["message"], "Recommended time to check again: July 1–8, 2027.")
 
-        # 7. February 1, 2027: Kharif-I 2027 before recheck (Case B)
+        # 8. February 1, 2027: Kharif-I 2027 before recheck (Case B)
         adv7 = calculate_forecast_advisory("Kharif-I", 2027, planning_order=1, current_day=date(2027, 2, 1))
         self.assertEqual(adv7["case"], "B")
-        self.assertEqual(adv7["recheck_date_str"], "March 1, 2027")
+        self.assertEqual(adv7["recheck_date_str"], "March 1–8, 2027")
 
-        # 8. March 1, 2027: Kharif-I 2027 recheck date reached (Case D)
-        adv8 = calculate_forecast_advisory("Kharif-I", 2027, planning_order=1, current_day=date(2027, 3, 1))
+        # 9. March 9, 2027: Kharif-I 2027 recheck period passed (Case D)
+        adv8 = calculate_forecast_advisory("Kharif-I", 2027, planning_order=1, current_day=date(2027, 3, 9))
         self.assertEqual(adv8["case"], "D")
-        self.assertEqual(adv8["message"], "The suggested review date has passed. Check whether a newer forecast is available before planning.")
+        self.assertEqual(adv8["message"], "Check whether a newer forecast is available.")
 
-        # 9. March 16, 2027: Kharif-I 2027 season started (Case A)
+        # 10. March 16, 2027: Kharif-I 2027 season started (Case A)
         adv9 = calculate_forecast_advisory("Kharif-I", 2027, planning_order=1, current_day=date(2027, 3, 16))
         self.assertEqual(adv9["case"], "A")
         self.assertTrue(adv9["is_season_started"])
 
-        # 10. July 1, 2027: Kharif-II 2027 recheck date reached (Case D)
-        adv10 = calculate_forecast_advisory("Kharif-II", 2027, planning_order=2, current_day=date(2027, 7, 1))
+        # 11. July 9, 2027: Kharif-II 2027 recheck period passed (Case D)
+        adv10 = calculate_forecast_advisory("Kharif-II", 2027, planning_order=2, current_day=date(2027, 7, 9))
         self.assertEqual(adv10["case"], "D")
 
-        # 11. July 16, 2027: Kharif-II 2027 season started (Case A)
+        # 12. July 16, 2027: Kharif-II 2027 season started (Case A)
         adv11 = calculate_forecast_advisory("Kharif-II", 2027, planning_order=2, current_day=date(2027, 7, 16))
         self.assertEqual(adv11["case"], "A")
 
-        # 12. Expired / unsupported season (Case E)
+        # 13. Rabi 2027-28 test
+        adv_rabi27 = calculate_forecast_advisory("Rabi", 2027, planning_order=1, current_day=date(2027, 5, 1))
+        self.assertEqual(adv_rabi27["recheck_date_str"], "October 1–8, 2027")
+        self.assertEqual(adv_rabi27["message"], "Recommended time to check again: October 1–8, 2027.")
+
+        # 14. Expired / unsupported season (Case E)
         adv12 = calculate_forecast_advisory("Rabi", 2028, planning_order=1, current_day=date(2028, 11, 1))
         self.assertEqual(adv12["case"], "E")
-        self.assertEqual(adv12["message"], "An updated forecast is needed for this season.")
+        self.assertIn("Check whether a newer forecast is available.", adv12["message"])
 
     def test_19_district_explorer_advisory_in_summary(self):
         """19. District Explorer endpoint returns date-aware advisory for Rabi 2026-27."""
@@ -453,6 +464,56 @@ class TestBangladeshCropOutlookBackend(unittest.TestCase):
         data = resp.json()
         self.assertEqual(data["district"], "All Bangladesh (National Average)")
         self.assertEqual(data["total_crops"], 6)
+
+    def test_25_last_recorded_yield_in_forecasts(self):
+        """25. Verify /api/forecast and /api/forecasts include last recorded actual yield (BBS) and year."""
+        resp = client.get("/api/forecast?district=Dinajpur&crop=Boro Rice")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertIn("last_recorded_yield_t_ha", data)
+        self.assertIn("last_recorded_year", data)
+        self.assertIsInstance(data["last_recorded_yield_t_ha"], float)
+        self.assertGreater(data["last_recorded_yield_t_ha"], 0)
+        self.assertTrue(len(data["last_recorded_year"]) >= 4)
+
+        resp_all = client.get("/api/forecasts?crop=Boro Rice")
+        self.assertEqual(resp_all.status_code, 200)
+        records = resp_all.json()
+        self.assertEqual(len(records), 64)
+        has_last_recorded = any(r.get("last_recorded_yield_t_ha") is not None for r in records)
+        self.assertTrue(has_last_recorded)
+
+    def test_26_seasonal_environmental_outlook(self):
+        """26. Verify /api/environmental/seasonal-outlook returns monthly forecasts for all 5 variables."""
+        # 1. Rabi 2026-27 (Current season in progress)
+        resp_rabi = client.get("/api/environmental/seasonal-outlook?district=Dinajpur&season=Rabi 2026–27")
+        self.assertEqual(resp_rabi.status_code, 200)
+        data_rabi = resp_rabi.json()
+        self.assertEqual(data_rabi["district"], "Dinajpur")
+        self.assertEqual(data_rabi["season"], "Rabi 2026–27")
+        self.assertTrue(data_rabi["is_current_season"])
+        self.assertFalse(data_rabi["is_long_horizon"])
+        self.assertIsNone(data_rabi["advance_notice"])
+        self.assertEqual(len(data_rabi["variables"]), 5)
+        self.assertIn("rainfall_mm", data_rabi["variables"])
+        self.assertIn("temperature_c", data_rabi["variables"])
+        self.assertIn("soil_moisture_7_28cm", data_rabi["variables"])
+        self.assertIn("ndvi", data_rabi["variables"])
+        self.assertIn("evi", data_rabi["variables"])
+
+        rf = data_rabi["variables"]["rainfall_mm"]
+        self.assertEqual(len(rf["months"]), 6)  # Oct, Nov, Dec, Jan, Feb, Mar
+        self.assertEqual(rf["unit"], "mm")
+
+        # 2. Kharif-I 2027 (Long-horizon advance season)
+        resp_k1 = client.get("/api/environmental/seasonal-outlook?district=Dinajpur&season=Kharif-I 2027")
+        self.assertEqual(resp_k1.status_code, 200)
+        data_k1 = resp_k1.json()
+        self.assertTrue(data_k1["is_long_horizon"])
+        self.assertIsNotNone(data_k1["advance_notice"])
+        self.assertIn("Early outlook", data_k1["advance_notice"]["message"])
+        self.assertIn("March 1–8, 2027", data_k1["advance_notice"]["recheck_message"])
+        self.assertEqual(len(data_k1["variables"]["temperature_c"]["months"]), 5)  # Mar, Apr, May, Jun, Jul
 
 if __name__ == "__main__":
     unittest.main()

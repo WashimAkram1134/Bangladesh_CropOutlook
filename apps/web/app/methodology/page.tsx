@@ -4,8 +4,8 @@ import { MethodologyContent } from '@/components/methodology/MethodologyContent'
 export const metadata: Metadata = {
   title: 'Data & Methodology | Bangladesh Crop Outlook',
   description:
-    'About This Forecast: Plain-language explanations, prediction error definitions, ' +
-    'variable freshness, and verified EXP_36 Random Forest + SARIMA research methodology.',
+    'Learn how our agricultural forecasts are prepared, data sources, seasonal information, ' +
+    'planning guidance, and research methodology across 64 Bangladesh districts.',
 };
 
 export default function MethodologyPage() {

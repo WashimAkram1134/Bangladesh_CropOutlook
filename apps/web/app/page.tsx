@@ -162,6 +162,7 @@ function DashboardPage() {
     return {
       message: adv.message,
       recheckBadge: adv.badgeLabel,
+      tooltip: adv.recheckTooltip,
       isPast: adv.isPastRecheck,
       seasonStartFormatted: adv.seasonStartDateStr,
       order: adv.planningOrder,
@@ -176,7 +177,7 @@ function DashboardPage() {
           <span className="w-2.5 h-2.5 rounded-full bg-[#134e35]" />
           <span className="font-bold text-[#141c17]">Active Planning Window:</span>
           <span className="font-semibold text-[#15803d] px-2.5 py-0.5 rounded-full bg-[#eafaf1] border border-[#c9eed7]">
-            {selectedSeason.season_label} ({selectedSeason.window_start.slice(5)} to {selectedSeason.window_end_exclusive.slice(5)})
+            {selectedSeason.season_label} ({selectedSeason.season === 'Rabi' ? 'Oct 15 – Mar 14' : selectedSeason.season === 'Kharif-I' ? 'Mar 15 – Jul 14' : 'Jul 15 – Oct 14'})
           </span>
           {selectedSeason.rollover_active && (
             <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
@@ -247,15 +248,16 @@ function DashboardPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title={seasonAdvisory.tooltip}>
           <span
-            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 ${
+            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 cursor-help ${
               selectedSeason.planning_order === 1
                 ? 'bg-[#f1f5f2] text-[#4b5563] border border-[#e5ebe6]'
                 : selectedSeason.planning_order === 2
                 ? 'bg-[#eafaf1] text-[#15803d] border border-[#c9eed7]'
                 : 'bg-amber-50 text-amber-800 border border-amber-200'
             }`}
+            title={seasonAdvisory.tooltip}
           >
             <Clock size={11} />
             <span>{seasonAdvisory.recheckBadge}</span>

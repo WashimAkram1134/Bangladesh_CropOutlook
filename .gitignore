@@ -35,6 +35,13 @@ __pycache__/
 *$py.class
 .venv/
 venv/
-# Research artifacts (private backend use only)
-private/
-/private/
+# Research artifacts (track active release for Render/Docker deployment, ignore backups)
+private/*
+!private/exp_36_release
+private/exp_36_release/*
+!private/exp_36_release/EXP36_20261016T035235Z_5543b2fe
+
+# Local Documents & Archives
+*.docx
+*.pdf
+*.zip

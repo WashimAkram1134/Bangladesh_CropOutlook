@@ -1,0 +1,132 @@
+{
+  "experiment": "EXP_34_35_COMBINED",
+  "purpose": "Unified EXP_34 EVI/RF/three-season system + EXP_35 384 forecasts and long-horizon audit",
+  "model_artifact": "/content/drive/MyDrive/thesis_project/artifacts/EXP_34_35_Combined_Corrected/rf_yield_candidate_20261015T160947Z.joblib",
+  "evi_repair_audit": "/content/drive/MyDrive/thesis_project/artifacts/EXP_34_35_Combined_Corrected/evi_three_missing_july_values_audit.csv",
+  "promotion_status": "candidate_only_requiring_validation_gate",
+  "created_utc": "2026-10-15T16:13:53.512399Z",
+  "training_labeled_rows": 6464,
+  "training_year_min": 2009,
+  "training_year_max": 2025,
+  "current_bbs_crop_freshness": {
+    "Aman Rice": 2025,
+    "Aus Rice": 2025,
+    "Boro Rice": 2024,
+    "Jute": 2025,
+    "Potato": 2025,
+    "Wheat": 2025
+  },
+  "rf_config": {
+    "n_estimators": 500,
+    "max_depth": 14,
+    "min_samples_leaf": 2,
+    "max_features": 0.8,
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "rf_features": [
+    "Crop",
+    "Yield_lag1",
+    "Yield_lag2",
+    "Yield_3yr_avg_prior",
+    "Area_Hectares",
+    "soil_ph_10cm",
+    "elevation",
+    "slope",
+    "rainfall_mm",
+    "temperature_c",
+    "ndvi",
+    "soil_moisture_7_28cm",
+    "seasonal_evi"
+  ],
+  "monthly_sarima_order": [
+    1,
+    0,
+    0
+  ],
+  "monthly_sarima_seasonal_order": [
+    1,
+    0,
+    0,
+    12
+  ],
+  "sarima_maxiter_primary": 150,
+  "sarima_optimizer_retry_protocol": "adaptive_convergence_v2",
+  "sarima_retry_iterations": {
+    "powell": 240,
+    "warm_lbfgs": 250,
+    "nm": 400
+  },
+  "sarima_operational_converged_pairs": 320,
+  "environmental_forecast_policy": "SARIMA for all five variables; no historical normals at inference",
+  "monthly_variables": [
+    "rainfall_mm",
+    "temperature_c",
+    "ndvi",
+    "evi",
+    "soil_moisture_7_28cm"
+  ],
+  "area_feature_in_training": "previous year district crop area",
+  "area_feature_in_inference": "latest available district crop area (assumption, not future observed area)",
+  "user_area_usage": "post-model yield-to-production multiplication only",
+  "historical_evi_source": "monthly EVI arithmetic seasonal mean; 3 audited July observations midpoint-imputed, 9 affected crop rows",
+  "evi_july_missing_measurements_repaired": 3,
+  "evi_seasonal_rows_with_repair_in_training": 9,
+  "evi_gap_validation_july_holdout_mae": 0.05000018952539229,
+  "evaluation_evidence": "Optional internally computed chronological 2024/2025 RF holdout with observed environmental inputs, separate from 6/8/11/14-month sample SARIMA backtests; the fitted full-data RF has no independent test score",
+  "three_season_policy": "Asia/Dhaka; March 15, July 15, October 15; rollover at ceil(70% of season calendar days); three consecutive planning seasons",
+  "historical_partial_evi_policy": "interpolate only 3 audited missing July EVI months from observed June/August; flag all 9 crop rows; original CSV preserved",
+  "calendar_feature_disclosure": "Month-level season aggregations overlap July across Kharif-I and Kharif-II; interface applies exact 15th-day boundaries, no unsupported day-level EVI reconstruction",
+  "preseason_recheck_policy": "For second/third planning season prompt user to recheck within 14 days before season starts; refresh SARIMA inputs whenever monthly observations arrive",
+  "limitations": [
+    "No verified BBS row-level publication timestamps",
+    "Current RF observed-input holdout is not a real future-SARIMA operational backtest",
+    "Older-than-one-year latest target history flagged provisional",
+    "Monthly dataset may contain observation dates later than real-world release dates",
+    "SARIMA not best in every historical variable/season comparison",
+    "District-average yield is not plot-specific"
+  ],
+  "source_sha256": {
+    "Historical_Agriculture_Weather_RS_GIS_2006_2026.csv": "8f8203ef91a9bcfb9e5e233074c9a86a4ed0112b826d774cc7c20b19b5be3bd0",
+    "Forcast/Monthly_Soil_Moisture_7_28cm_2000_2026.csv": "fe9c0cff06e13243edf1214009d6de3431c0043458f7ba6c2fc368644e48c852",
+    "Forcast/Monthly_NDVI_2000_2026.csv": "02209abd197b0e51c818d3a832462b00433fa7cba93b1d6ed156de6798c07d61",
+    "Forcast/Monthly_Rainfall_2000_2026.csv": "3e017a9b38c4d55ed2bcefa28f0635451a0470777e46f517525e5d23fe6af2fc",
+    "Forcast/Monthly_EVI_2000_2026.csv": "de9f9c73257cc57c22159618553ae4c638b98df24c58b608f4c130b91ba0d5f9",
+    "Forcast/Monthly_Temperature_2000_2026.csv": "948e3ef1ecdadcaed84c3dea236d161a09a3c1d2a3c380f61de5c88d496290f4"
+  },
+  "verified_latest_months": [
+    {
+      "Variable": "rainfall_mm",
+      "Expected_Last": "2026-09-01",
+      "Actual_Last": "2026-09-01",
+      "Valid_Districts_At_Expected_Month": 64
+    },
+    {
+      "Variable": "temperature_c",
+      "Expected_Last": "2026-09-01",
+      "Actual_Last": "2026-09-01",
+      "Valid_Districts_At_Expected_Month": 64
+    },
+    {
+      "Variable": "soil_moisture_7_28cm",
+      "Expected_Last": "2026-09-01",
+      "Actual_Last": "2026-09-01",
+      "Valid_Districts_At_Expected_Month": 64
+    },
+    {
+      "Variable": "ndvi",
+      "Expected_Last": "2026-08-01",
+      "Actual_Last": "2026-08-01",
+      "Valid_Districts_At_Expected_Month": 64
+    },
+    {
+      "Variable": "evi",
+      "Expected_Last": "2026-08-01",
+      "Actual_Last": "2026-08-01",
+      "Valid_Districts_At_Expected_Month": 64
+    }
+  ],
+  "rf_observed_inputs_holdout_completed": true,
+  "national_forecasts_completed": true,
+  "sarima_horizon_audit_completed": true
+}

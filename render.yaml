@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: bangladesh-crop-outlook-api
+    runtime: python
+    region: singapore
+    plan: free
+    branch: main
+    buildCommand: pip install -r services/api/requirements.txt
+    startCommand: cd services/api && uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: EXP36_RELEASE_DIR
+        value: private/exp_36_release/EXP36_20261016T035235Z_5543b2fe
+      - key: SELF_PING_INTERVAL_MINUTES
+        value: "10"
+      - key: SELF_PING_URL
+        sync: false

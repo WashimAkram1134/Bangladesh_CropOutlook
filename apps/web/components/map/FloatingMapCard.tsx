@@ -188,7 +188,7 @@ export function FloatingMapCard({
           score={yieldPct}
           valueText={`${predictedYield.toFixed(2)}`}
           unitText="t/ha"
-          labelText={locale === 'bn' ? 'পূর্বাভাস ফলন' : 'Predicted Yield'}
+          labelText={locale === 'bn' ? 'পূর্বাভাস ফলন' : 'Estimated Yield'}
           size={140}
         />
       </div>
@@ -305,7 +305,7 @@ export function FloatingMapCard({
       <div className="pt-1.5 text-[9px] flex items-center justify-between text-[#94a39b]">
         <span className="flex items-center gap-1 text-white/70">
           <ShieldCheck size={11} className="text-[#4ade80]" />
-          Verified Forecast
+          Research-Based Forecast
         </span>
         <button
           type="button"
@@ -332,7 +332,7 @@ export function FloatingMapCard({
 
           {/* 1. Why this forecast was estimated */}
           <div className="space-y-1 text-[9px] text-white/90 leading-relaxed">
-            <p className="font-semibold text-white/95">Why was this estimated?</p>
+            <p className="font-semibold text-white/95">Why This Forecast?</p>
             {explanationSentences.map((sentence, idx) => (
               <p key={idx} className="text-[#cbd5e1]">{sentence}</p>
             ))}
@@ -387,7 +387,10 @@ export function FloatingMapCard({
           </div>
 
           {/* 4. Practical seasonal advice on when to recheck (EXP_38) */}
-          <div className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-500/20 text-[8.5px] text-emerald-200 leading-relaxed">
+          <div
+            className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-500/20 text-[8.5px] text-emerald-200 leading-relaxed cursor-help"
+            title={cardAdvisory.recheckTooltip}
+          >
             <p className="font-semibold text-white mb-0.5">When to recheck:</p>
             <p>{cardAdvisory.message}</p>
           </div>

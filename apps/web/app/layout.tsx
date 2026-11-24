@@ -3,10 +3,9 @@ import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 
 export const metadata: Metadata = {
-  title: 'Bangladesh Crop Outlook | Agricultural Forecasting System',
+  title: 'Bangladesh Crop Outlook | AI-Based Crop Forecasting System',
   description:
-    'GIS and AI-based crop yield and production forecasting system for Bangladesh. ' +
-    'Covers 64 districts and six major crops using Random Forest prediction and SARIMA environmental forecasting.',
+    'GIS and AI-Based Crop Yield and Production Forecasting for Agricultural Decision Support in Bangladesh',
   keywords: [
     'Bangladesh agriculture',
     'crop forecast',

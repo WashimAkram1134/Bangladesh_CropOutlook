@@ -5,7 +5,7 @@ import { SmartCropPlanner } from '@/components/planner/SmartCropPlanner';
 export const metadata: Metadata = {
   title: 'Smart Crop & Season Planner | Bangladesh Crop Outlook',
   description:
-    'Compare crop yields, official BBS rice-to-paddy conversions, demonstration market prices, and farmer decision support across 64 Bangladesh districts.',
+    'Explore suitable crop options for your area. Compare expected harvests, growing conditions, and possible earnings across 64 Bangladesh districts.',
 };
 
 export default function ForecastComparisonPage() {
