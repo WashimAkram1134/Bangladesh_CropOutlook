@@ -1,0 +1,45 @@
+{
+  "model": "TabPFN-3.5",
+  "checkpoint": "tabpfn-v3.5-20260909.safetensors",
+  "seed": 42,
+  "training_rows": 6464,
+  "training_target": "Yield_Hectare",
+  "features": [
+    "Crop",
+    "Yield_lag1",
+    "Yield_lag2",
+    "Yield_3yr_avg_prior",
+    "Area_Hectares",
+    "soil_ph_10cm",
+    "elevation",
+    "slope",
+    "rainfall_mm",
+    "temperature_c",
+    "ndvi",
+    "soil_moisture_7_28cm",
+    "seasonal_evi"
+  ],
+  "training_area": "previous observed crop-year hectares",
+  "snapshot_dates": [
+    "2026-10-15"
+  ],
+  "source_sha256": {
+    "Historical_Agriculture_Weather_RS_GIS_2006_2026.csv": "8f8203ef91a9bcfb9e5e233074c9a86a4ed0112b826d774cc7c20b19b5be3bd0",
+    "Forcast/Monthly_Soil_Moisture_7_28cm_2000_2026.csv": "fe9c0cff06e13243edf1214009d6de3431c0043458f7ba6c2fc368644e48c852",
+    "Forcast/Monthly_NDVI_2000_2026.csv": "02209abd197b0e51c818d3a832462b00433fa7cba93b1d6ed156de6798c07d61",
+    "Forcast/Monthly_Rainfall_2000_2026.csv": "3e017a9b38c4d55ed2bcefa28f0635451a0470777e46f517525e5d23fe6af2fc",
+    "Forcast/Monthly_EVI_2000_2026.csv": "de9f9c73257cc57c22159618553ae4c638b98df24c58b608f4c130b91ba0d5f9",
+    "Forcast/Monthly_Temperature_2000_2026.csv": "948e3ef1ecdadcaed84c3dea236d161a09a3c1d2a3c380f61de5c88d496290f4"
+  },
+  "monthly_audit_sha256": "6dd6a9ed327dd4e9533777f1822ae2fc91b7b80dad33ac80d6aa8a48c8123b42",
+  "packages": {
+    "tabpfn": "9.0.0",
+    "torch": "2.14.1+cu130",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.6.1"
+  },
+  "historical_evaluation_rows": 4224,
+  "historical_models": 10,
+  "fitted_model_sha256": "d0ca95c40ac407ad3abded1c7e730ee30c5f1e65df9bde9f959a1fe2d1527c30"
+}

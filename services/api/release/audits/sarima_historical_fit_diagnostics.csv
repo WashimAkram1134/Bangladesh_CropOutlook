@@ -1,0 +1,121 @@
+District,Variable,Origin,Converged,Optimizer,AIC,Fit_Attempts
+Bagerhat,rainfall_mm,2022-09-01,True,lbfgs_primary,3159.0737974023964,1
+Bagerhat,rainfall_mm,2023-09-01,True,lbfgs_primary,3300.463579451555,1
+Bagerhat,rainfall_mm,2024-09-01,True,lbfgs_primary,3453.6496320130545,1
+Bagerhat,temperature_c,2022-09-01,True,lbfgs_primary,685.5336936560695,1
+Bagerhat,temperature_c,2023-09-01,True,lbfgs_primary,719.7833133893819,1
+Bagerhat,temperature_c,2024-09-01,True,lbfgs_primary,750.067501380473,1
+Bagerhat,ndvi,2022-09-01,True,lbfgs_primary,-1054.0412711119043,1
+Bagerhat,ndvi,2023-09-01,True,lbfgs_primary,-1104.291946378938,1
+Bagerhat,ndvi,2024-09-01,True,lbfgs_primary,-1144.0409810169176,1
+Bagerhat,evi,2022-09-01,True,lbfgs_primary,-1182.7595105482524,1
+Bagerhat,evi,2023-09-01,True,lbfgs_primary,-1232.1602277754448,1
+Bagerhat,evi,2024-09-01,True,lbfgs_primary,-1284.8884777494777,1
+Bagerhat,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-960.8821558863356,1
+Bagerhat,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-995.2147910820727,1
+Bagerhat,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1033.656024983853,1
+Chapai Nawabganj,rainfall_mm,2022-09-01,True,lbfgs_primary,3094.795819832293,1
+Chapai Nawabganj,rainfall_mm,2023-09-01,True,lbfgs_primary,3235.1912573000136,1
+Chapai Nawabganj,rainfall_mm,2024-09-01,True,lbfgs_primary,3369.2820350012607,1
+Chapai Nawabganj,temperature_c,2022-09-01,True,lbfgs_primary,854.6346253664099,1
+Chapai Nawabganj,temperature_c,2023-09-01,True,lbfgs_primary,893.5978292407652,1
+Chapai Nawabganj,temperature_c,2024-09-01,True,lbfgs_primary,927.659978274379,1
+Chapai Nawabganj,ndvi,2022-09-01,True,lbfgs_primary,-1022.8160232136731,1
+Chapai Nawabganj,ndvi,2023-09-01,True,lbfgs_primary,-1074.585421485685,1
+Chapai Nawabganj,ndvi,2024-09-01,True,lbfgs_primary,-1130.4680086922817,1
+Chapai Nawabganj,evi,2022-09-01,True,lbfgs_primary,-1030.1912464316247,1
+Chapai Nawabganj,evi,2023-09-01,True,lbfgs_primary,-1087.906423832295,1
+Chapai Nawabganj,evi,2024-09-01,True,lbfgs_primary,-1140.683903813117,1
+Chapai Nawabganj,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-960.0916755418425,1
+Chapai Nawabganj,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-984.2874171562468,1
+Chapai Nawabganj,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1034.3590261828185,1
+Feni,rainfall_mm,2022-09-01,True,lbfgs_primary,3254.3459835047165,1
+Feni,rainfall_mm,2023-09-01,True,lbfgs_primary,3406.335421708164,1
+Feni,rainfall_mm,2024-09-01,True,lbfgs_primary,3553.727804004954,1
+Feni,temperature_c,2022-09-01,True,lbfgs_primary,681.5876729736723,1
+Feni,temperature_c,2023-09-01,True,lbfgs_primary,720.4232986051638,1
+Feni,temperature_c,2024-09-01,True,lbfgs_primary,747.3207530590793,1
+Feni,ndvi,2022-09-01,True,lbfgs_primary,-908.9440268509629,1
+Feni,ndvi,2023-09-01,True,lbfgs_primary,-956.7623477585807,1
+Feni,ndvi,2024-09-01,True,lbfgs_primary,-983.3534458949096,1
+Feni,evi,2022-09-01,True,lbfgs_primary,-943.2216633536359,1
+Feni,evi,2023-09-01,True,lbfgs_primary,-994.2832172951914,1
+Feni,evi,2024-09-01,True,lbfgs_primary,-1042.616841817894,1
+Feni,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-974.0652753979766,1
+Feni,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-1006.6816743080292,1
+Feni,soil_moisture_7_28cm,2024-09-01,True,lbfgs_warm_powell,-1050.3401449201706,3
+Jhenaidah,rainfall_mm,2022-09-01,True,lbfgs_primary,3190.3172680768885,1
+Jhenaidah,rainfall_mm,2023-09-01,True,lbfgs_primary,3334.8022689411864,1
+Jhenaidah,rainfall_mm,2024-09-01,True,lbfgs_primary,3477.3953437648643,1
+Jhenaidah,temperature_c,2022-09-01,True,lbfgs_primary,780.8155838214329,1
+Jhenaidah,temperature_c,2023-09-01,True,lbfgs_primary,820.0580206736815,1
+Jhenaidah,temperature_c,2024-09-01,True,lbfgs_primary,853.6560766221513,1
+Jhenaidah,ndvi,2022-09-01,True,lbfgs_primary,-916.40332574382,1
+Jhenaidah,ndvi,2023-09-01,True,lbfgs_primary,-964.4432803406928,1
+Jhenaidah,ndvi,2024-09-01,True,lbfgs_primary,-1010.3429333963888,1
+Jhenaidah,evi,2022-09-01,True,lbfgs_primary,-958.8868740339964,1
+Jhenaidah,evi,2023-09-01,True,lbfgs_primary,-1005.9982945643877,1
+Jhenaidah,evi,2024-09-01,True,lbfgs_primary,-1052.8647622254414,1
+Jhenaidah,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-881.4715302423228,1
+Jhenaidah,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-914.5961312475512,1
+Jhenaidah,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-957.8173096975975,1
+Lalmonirhat,rainfall_mm,2022-09-01,True,lbfgs_primary,3272.459714225039,1
+Lalmonirhat,rainfall_mm,2023-09-01,True,lbfgs_primary,3426.602660869913,1
+Lalmonirhat,rainfall_mm,2024-09-01,True,lbfgs_primary,3567.598747636085,1
+Lalmonirhat,temperature_c,2022-09-01,True,lbfgs_primary,734.2709540086513,1
+Lalmonirhat,temperature_c,2023-09-01,True,lbfgs_primary,786.9889530921998,1
+Lalmonirhat,temperature_c,2024-09-01,True,lbfgs_primary,818.0518513322512,1
+Lalmonirhat,ndvi,2022-09-01,True,lbfgs_primary,-978.7252773643058,1
+Lalmonirhat,ndvi,2023-09-01,True,lbfgs_primary,-1014.5112389254182,1
+Lalmonirhat,ndvi,2024-09-01,True,lbfgs_primary,-1041.4702895092073,1
+Lalmonirhat,evi,2022-09-01,True,lbfgs_primary,-998.3144239790499,1
+Lalmonirhat,evi,2023-09-01,True,lbfgs_primary,-1022.7580423795907,1
+Lalmonirhat,evi,2024-09-01,True,lbfgs_primary,-1065.6105980483917,1
+Lalmonirhat,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-1039.5143582698047,1
+Lalmonirhat,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-1055.7638803750538,1
+Lalmonirhat,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1104.5691067942441,1
+Naogaon,rainfall_mm,2022-09-01,True,lbfgs_primary,3182.1851003931993,1
+Naogaon,rainfall_mm,2023-09-01,True,lbfgs_primary,3326.988204973663,1
+Naogaon,rainfall_mm,2024-09-01,True,lbfgs_primary,3464.7871063447305,1
+Naogaon,temperature_c,2022-09-01,True,lbfgs_primary,836.0455112275408,1
+Naogaon,temperature_c,2023-09-01,True,lbfgs_primary,875.7105608970817,1
+Naogaon,temperature_c,2024-09-01,True,lbfgs_primary,910.3313895261268,1
+Naogaon,ndvi,2022-09-01,True,lbfgs_primary,-896.635259407127,1
+Naogaon,ndvi,2023-09-01,True,lbfgs_primary,-941.9388826581794,1
+Naogaon,ndvi,2024-09-01,True,lbfgs_primary,-988.087609287957,1
+Naogaon,evi,2022-09-01,True,lbfgs_primary,-916.1109589746704,1
+Naogaon,evi,2023-09-01,True,lbfgs_primary,-962.6171077905791,1
+Naogaon,evi,2024-09-01,True,lbfgs_primary,-1005.389852604985,1
+Naogaon,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-953.4357844103062,1
+Naogaon,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-983.1651898579642,1
+Naogaon,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1029.5367253488066,1
+Pabna,rainfall_mm,2022-09-01,True,lbfgs_primary,3188.1705021850057,1
+Pabna,rainfall_mm,2023-09-01,True,lbfgs_primary,3327.9145795965824,1
+Pabna,rainfall_mm,2024-09-01,True,lbfgs_primary,3469.9848466655108,1
+Pabna,temperature_c,2022-09-01,True,lbfgs_primary,779.6210692453825,1
+Pabna,temperature_c,2023-09-01,True,lbfgs_primary,818.6259801154688,1
+Pabna,temperature_c,2024-09-01,True,lbfgs_primary,853.2360399203975,1
+Pabna,ndvi,2022-09-01,True,lbfgs_primary,-1021.2401850004626,1
+Pabna,ndvi,2023-09-01,True,lbfgs_primary,-1074.7502102889066,1
+Pabna,ndvi,2024-09-01,True,lbfgs_primary,-1127.9248284109522,1
+Pabna,evi,2022-09-01,True,lbfgs_primary,-1046.2730002186906,1
+Pabna,evi,2023-09-01,True,lbfgs_primary,-1105.638761388263,1
+Pabna,evi,2024-09-01,True,lbfgs_primary,-1160.2672671072946,1
+Pabna,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-948.2159484953304,1
+Pabna,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-982.8668161090391,1
+Pabna,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1024.554185143285,1
+Satkhira,rainfall_mm,2022-09-01,True,lbfgs_primary,3141.61240350968,1
+Satkhira,rainfall_mm,2023-09-01,True,lbfgs_primary,3282.694122222477,1
+Satkhira,rainfall_mm,2024-09-01,True,lbfgs_primary,3428.336985495513,1
+Satkhira,temperature_c,2022-09-01,True,lbfgs_primary,723.2780565869721,1
+Satkhira,temperature_c,2023-09-01,True,lbfgs_primary,758.2686679728679,1
+Satkhira,temperature_c,2024-09-01,True,lbfgs_primary,790.3384742263167,1
+Satkhira,ndvi,2022-09-01,True,lbfgs_primary,-1038.6691048187008,1
+Satkhira,ndvi,2023-09-01,True,lbfgs_primary,-1080.1910648727944,1
+Satkhira,ndvi,2024-09-01,True,lbfgs_primary,-1126.8916962566414,1
+Satkhira,evi,2022-09-01,True,lbfgs_primary,-1153.8825222514345,1
+Satkhira,evi,2023-09-01,True,lbfgs_primary,-1214.235299931703,1
+Satkhira,evi,2024-09-01,True,lbfgs_primary,-1268.68762928062,1
+Satkhira,soil_moisture_7_28cm,2022-09-01,True,lbfgs_primary,-944.053711989643,1
+Satkhira,soil_moisture_7_28cm,2023-09-01,True,lbfgs_primary,-982.1471409844875,1
+Satkhira,soil_moisture_7_28cm,2024-09-01,True,lbfgs_primary,-1020.9748603230948,1

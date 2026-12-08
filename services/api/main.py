@@ -669,7 +669,8 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 @app.on_event("startup")
 async def on_startup():
-    asyncio.create_task(start_keep_alive())
+    if not os.environ.get("VERCEL"):
+        asyncio.create_task(start_keep_alive())
 
 # ─── Pydantic Response Schemas ─────────────────────────────────────────────
 

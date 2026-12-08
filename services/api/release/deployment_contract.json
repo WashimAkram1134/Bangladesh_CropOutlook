@@ -1,0 +1,75 @@
+{
+  "project": "GIS and AI-Based Crop Yield and Production Forecasting for Agricultural Decision Support in Bangladesh",
+  "release_id": "TABPFN_20261108T153007Z_2fbf14",
+  "release_status": "artifact_verified_research_candidate_not_automatically_promoted",
+  "built_utc": "2026-10-16T03:52:35.498614+00:00",
+  "forecast_planning_date": "2026-10-15",
+  "forecast_as_of_month": "2026-09-01",
+  "snapshot_season_labels": [
+    "Rabi 2026\u201327",
+    "Kharif-I 2027",
+    "Kharif-II 2027"
+  ],
+  "forecast_rows": 384,
+  "districts": 64,
+  "crops": [
+    "Aman Rice",
+    "Aus Rice",
+    "Boro Rice",
+    "Potato",
+    "Wheat",
+    "Jute"
+  ],
+  "rf_feature_columns": [
+    "Crop",
+    "Yield_lag1",
+    "Yield_lag2",
+    "Yield_3yr_avg_prior",
+    "Area_Hectares",
+    "soil_ph_10cm",
+    "elevation",
+    "slope",
+    "rainfall_mm",
+    "temperature_c",
+    "ndvi",
+    "soil_moisture_7_28cm",
+    "seasonal_evi"
+  ],
+  "rf_artifact": "models/rf_yield_pipeline.joblib",
+  "sarima_specification": {
+    "order": [
+      1,
+      0,
+      0
+    ],
+    "seasonal_order": [
+      1,
+      0,
+      0,
+      12
+    ],
+    "retry_protocol": "adaptive_convergence_v2"
+  },
+  "operational_sarima_models": 320,
+  "operational_sarima_converged": 320,
+  "persisted_sarima_assets": "Monthly predictions and fit audit, not 320 serialized fitted SARIMA objects",
+  "season_policy": "Kharif-I Mar15-Jul14, Kharif-II Jul15-Oct14, Rabi Oct15-Mar14; rollover at 70% of season elapsed calendar days",
+  "season_aggregation": "Historical RF environmental features use broad monthly seasons (not split into daily sub-month segments)",
+  "district_production": "RF predicted yield \u00d7 latest available BBS district-crop area; future area not known",
+  "reported_zero_area": "Estimated district production=0 if latest area=0; yield remains hypothetical if cultivated",
+  "user_area": "User-entered hectares multiply the already predicted yield AFTER model inference, never replace RF district area feature",
+  "data_refresh": "New environmental data, new BBS observations, or new planning seasons require rerun EXP34/35 followed by EXP36",
+  "rf_accuracy_evidence": "Chronological RF holdouts use OBSERVED environmental inputs, not forecast-weather operational end-to-end yield validation",
+  "sarima_accuracy_evidence": "Sample-based 8-district historical SARIMA 6,8,11,14-month evaluation, not full national 14-month validation",
+  "limitations": [
+    "Operational future-season yield error has not been established by a fully as-of-safe end-to-end historical backtest.",
+    "Long lead times of 7, 11, and 14 months remain provisional.",
+    "Latest available BBS crop area is assumed unchanged, not an observed future area.",
+    "Published BBS history for several target crops has lag age greater than one year.",
+    "Three missing July EVI values were historically interpolated and explicitly flagged.",
+    "Forecasts are district averages, not plot-level recommendations."
+  ],
+  "yield_model_family": "TabPFN-3.5",
+  "tabpfn_checkpoint": "tabpfn-v3.5-20260909.safetensors",
+  "tabpfn_artifact": "models/district_yield.tabpfn_fit.zip"
+}
