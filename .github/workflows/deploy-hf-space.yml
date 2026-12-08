@@ -1,0 +1,51 @@
+name: Deploy Backend to Hugging Face Spaces
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "services/api/**"
+      - "private/exp_36_release/**"
+      - ".github/workflows/deploy-hf-space.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy-to-hf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Hugging Face Space files
+        run: |
+          cp services/api/Dockerfile Dockerfile
+          cat << 'EOF' > README.md
+          ---
+          title: Bangladesh Crop Outlook API
+          emoji: 🌾
+          colorFrom: green
+          colorTo: emerald
+          sdk: docker
+          app_port: 8001
+          ---
+
+          # Bangladesh Crop Outlook API
+          FastAPI backend serving TabPFN-3.5 crop yield forecasts and SARIMA environmental projections.
+          EOF
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ vars.HF_USERNAME }}
+          HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'bangladesh-crop-outlook-api' }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_USERNAME" ]; then
+            echo "Skipping deploy: HF_TOKEN secret or HF_USERNAME variable is not configured."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f Dockerfile README.md
+          git commit -m "chore: prepare Hugging Face Space build"
+          git push --force "https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/spaces/${HF_USERNAME}/${HF_SPACE_NAME}" HEAD:main
