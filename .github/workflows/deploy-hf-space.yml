@@ -40,6 +40,9 @@ jobs:
           HF_USERNAME: ${{ vars.HF_USERNAME }}
           HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME || 'bangladesh-crop-outlook-api' }}
         run: |
+          HF_TOKEN=$(printf '%s' "$HF_TOKEN" | tr -d '[:space:]')
+          HF_USERNAME=$(printf '%s' "$HF_USERNAME" | tr -d '[:space:]')
+          HF_SPACE_NAME=$(printf '%s' "$HF_SPACE_NAME" | tr -d '[:space:]')
           if [ -z "$HF_TOKEN" ] || [ -z "$HF_USERNAME" ]; then
             echo "Skipping deploy: HF_TOKEN secret or HF_USERNAME variable is not configured."
             exit 0
