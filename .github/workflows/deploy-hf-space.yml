@@ -27,6 +27,7 @@ jobs:
           cp services/api/Dockerfile /tmp/hf-space/Dockerfile
           cp -r services/api/. /tmp/hf-space/services/api/
           cp -r private/exp_36_release/EXP36_20261016T035235Z_5543b2fe/. /tmp/hf-space/private/exp_36_release/EXP36_20261016T035235Z_5543b2fe/
+          rm -rf /tmp/hf-space/private/exp_36_release/EXP36_20261016T035235Z_5543b2fe/models
 
           cat << 'EOF' > /tmp/hf-space/README.md
           ---
